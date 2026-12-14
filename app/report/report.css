@@ -1,0 +1,21 @@
+/* Industry report page. Reuses brand tokens from app/globals.css. No new colours. */
+.rp-main { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 20px; }
+.rp-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1024px) { .rp-grid { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); align-items: start; } }
+.rp-card { background: var(--white); border: 1px solid var(--grey-300); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 24px; }
+.rp-card h2 { margin: 0 0 4px; font-size: 20px; color: var(--miller-darkest); }
+.rp-card .rp-sub { margin: 0 0 18px; color: var(--grey-900); font-size: 15px; }
+.rp-fields { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 16px; }
+.rp-select { appearance: auto; }
+.rp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.rp-actions .btn { width: auto; }
+.rp-wait { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--r-input); background: var(--canvas); color: var(--grey-900); font-size: 14px; margin-top: 14px; }
+.rp-wait .spinner { border-color: var(--navy-100); border-top-color: var(--navy-500); flex: none; }
+.rp-frame { width: 100%; height: min(78vh, 980px); border: 1px solid var(--grey-300); border-radius: var(--r-input); background: var(--grey-100); }
+.rp-meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: var(--grey-900); margin: 0 0 12px; }
+.rp-pill { font-size: 12px; font-weight: 500; padding: 2px 10px; border-radius: 999px; background: var(--navy-100); color: var(--navy-700); }
+.rp-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--grey-900); margin: 12px 0 16px; cursor: pointer; }
+.rp-check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--navy-500); flex: none; }
+.rp-stack { display: grid; gap: 20px; }
+.rp-results { margin: 12px 0 0; padding-left: 18px; font-size: 14px; }
+.rp-results a { color: var(--navy-500); font-weight: 500; }
