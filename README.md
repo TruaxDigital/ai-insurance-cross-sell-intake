@@ -24,7 +24,8 @@ HubSpot > Settings > Integrations > Private Apps > Create. Name it "Cross-Sell I
 | crm.schemas.deals.read | Live carrier list (insurance_company options) |
 | crm.objects.tasks.read (if listed) | Task dedupe search |
 | crm.schemas.deals.write | Only for the one-time property script below. Remove after. |
-| files | Only if the industry report add-on ships (it attaches PDFs) |
+| crm.objects.users.read | Industry report add-on: producer name and contact details on the PDF |
+| files | Industry report add-on: attaches the PDF to a note |
 
 HubSpot's scope names shift. If the task or note create returns a 403 that names a missing scope, add that exact scope. Copy the token. It goes only into Vercel.
 
