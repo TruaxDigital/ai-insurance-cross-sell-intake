@@ -1,0 +1,33 @@
+{
+  "name": "ai-insurance-cross-sell-intake",
+  "version": "1.0.0",
+  "description": "Cross-sell opportunity intake tool for Ai Insurance Organization producers",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "setup:properties": "node scripts/create-deal-properties.mjs"
+  },
+  "dependencies": {
+    "next": "^16.5.1",
+    "next-auth": "^4.24.15",
+    "postgres": "^4.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  }
+}
