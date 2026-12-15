@@ -80,9 +80,10 @@ describe("Buddy tools stay inside the producer's own book", () => {
   });
 
   it("refuses another producer's contact", async () => {
-    const { api } = fakeApi(data);
+    const { api, searches } = fakeApi(data);
     const out: any = await runReadTool("get_contact_history", { contact_id: "2" }, ctx(api));
     expect(out.error).toMatch(/isn't one of yours/);
+    expect(searches.map((s) => s.type)).toEqual(["contacts"]); // notes and deals never read
   });
 
   it("returns own contact with only own deals and clean notes", async () => {

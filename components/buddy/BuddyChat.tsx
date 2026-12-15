@@ -13,7 +13,8 @@ const STARTERS = [
   "Which of my deals have gone quiet?",
 ];
 
-/** Tiny, safe Markdown: links (https only), bold, bullets, paragraphs. No HTML is ever injected. */
+/** Tiny, safe Markdown: HubSpot links, bold, bullets, paragraphs. No HTML is ever injected. */
+const HUBSPOT = "https://app.hubspot.com/";
 function inline(text: string, key: string): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*/g;
@@ -22,7 +23,9 @@ function inline(text: string, key: string): ReactNode[] {
   let i = 0;
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    if (m[1]) out.push(<a key={`${key}-${i++}`} href={m[2]} target="_blank" rel="noreferrer">{m[1]}</a>);
+    // Links to anything but HubSpot show as plain text, so a note can't plant a phishing link.
+    if (m[1] && m[2].startsWith(HUBSPOT)) out.push(<a key={`${key}-${i++}`} href={m[2]} target="_blank" rel="noreferrer">{m[1]}</a>);
+    else if (m[1]) out.push(`${m[1]} (${m[2]})`);
     else out.push(<strong key={`${key}-${i++}`}>{m[3]}</strong>);
     last = m.index + m[0].length;
   }
@@ -63,6 +66,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
   const [busy, setBusy] = useState(false);
   const [allowance, setAllowance] = useState<Allowance | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const sending = useRef(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Keep the chat for this browser tab only. Nothing is stored on the server.
@@ -82,7 +86,8 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
 
   async function send(message: string) {
     const msg = message.trim();
-    if (!msg || busy) return;
+    if (!msg || sending.current) return;
+    sending.current = true;
     const history = turns.filter((t) => !t.error).map(({ role, text }) => ({ role, text }));
     setTurns((t) => [...t, { role: "user", text: msg }]);
     setText("");
@@ -100,6 +105,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
     } catch (e) {
       setTurns((t) => [...t, { role: "assistant", text: e instanceof Error ? e.message : "Buddy couldn't answer.", error: true }]);
     } finally {
+      sending.current = false;
       setBusy(false);
       inputRef.current?.focus();
     }
