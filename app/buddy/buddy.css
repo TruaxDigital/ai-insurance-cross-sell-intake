@@ -1,0 +1,35 @@
+/* Broker Buddy chat. Colours only from the tokens in app/globals.css. */
+.buddy-page { max-width: 880px; margin: 0 auto; padding: 24px; }
+.chat { padding: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; height: calc(100dvh - 120px); min-height: 480px; overflow: hidden; }
+.chat-log { overflow-y: auto; padding: 24px; display: grid; gap: 14px; align-content: start; }
+.chat-empty { display: grid; justify-items: center; gap: 12px; text-align: center; padding: 24px 0; }
+.chat-empty .buddy { width: 96px; height: 96px; }
+.chat-hello { margin: 0; max-width: 46ch; color: var(--grey-900); }
+.starters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+.starter { border: 1px solid var(--navy-300); background: var(--white); color: var(--navy-500); border-radius: 999px; padding: 10px 14px; min-height: 44px; font-size: 14px; font-weight: 500; transition: background-color 150ms ease; }
+.starter:hover { background: var(--canvas); }
+
+.turn { display: flex; gap: 10px; align-items: flex-start; }
+.turn.user { justify-content: flex-end; }
+.turn-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--canvas); margin-top: 2px; }
+.bubble { max-width: min(640px, 85%); border-radius: var(--r-card); padding: 10px 14px; font-size: 15px; line-height: 1.5; }
+.bubble p { margin: 0 0 8px; }
+.bubble p:last-child, .bubble ul:last-child, .bubble ol:last-child { margin-bottom: 0; }
+.bubble ul, .bubble ol { margin: 0 0 8px; padding-left: 20px; }
+.bubble li { margin: 2px 0; }
+.turn.user .bubble { background: var(--navy-500); color: var(--white); border-bottom-right-radius: 4px; }
+.turn.assistant .bubble { background: var(--canvas); color: var(--grey-900); border-bottom-left-radius: 4px; }
+.turn.assistant .bubble a { color: var(--navy-500); font-weight: 500; }
+.turn.error .bubble { background: var(--rose-50); color: var(--rose-900); border: 1px solid var(--rose-100); }
+.bubble.thinking p { color: var(--grey-700); }
+
+.chat-form { border-top: 1px solid var(--grey-300); padding: 14px 20px 16px; display: grid; gap: 10px; background: var(--white); }
+.chat-form textarea.input { min-height: 56px; max-height: 200px; }
+.chat-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chat-buttons { display: flex; align-items: center; gap: 8px; }
+.chat-form .help { margin: 0; }
+@media (max-width: 640px) {
+  .buddy-page { padding: 12px; }
+  .chat { height: calc(100dvh - 150px); }
+}
+.chat-buttons .btn-quiet { white-space: nowrap; }

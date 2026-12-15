@@ -96,6 +96,11 @@ producer@getcertain.ca,2027-01,10000,5000,3,10
 
 Plan figures live only in Neon (`book_targets`). Never commit them.
 
+### 7. Broker Buddy chat
+`/buddy` uses `ANTHROPIC_API_KEY`. Claude Haiku 5.5 answers by default; the Deep analysis switch uses Claude Sonnet 5.5. Optional caps: `BUDDY_DAILY_LIMIT` (default 40 messages a day per producer) and `BUDDY_DEEP_DAILY_LIMIT` (default 5). Neon table `buddy_usage` stores counts and token totals only, never chat text.
+
+Buddy's lookups are read-only and always filter on the signed-in producer's HubSpot owner ID: scorecard, Today list, deal search, X-dates, contact search, contact history (with the last 5 notes).
+
 ## Acceptance tests (live, ZZTEST only)
 Use client names starting "ZZTEST - " and a disposable email. After the run, delete the ZZTEST contact, company, deals, tasks and notes in HubSpot.
 
@@ -116,5 +121,6 @@ Use client names starting "ZZTEST - " and a disposable email. After the run, del
 
 ## Phasing
 - My Book (broker assistant Phase A) shipped 2026-12-15: `/book` scorecard and Today list, `/book/targets` for admins. Read-only, no AI.
+- Broker Buddy chat (Phase A follow-on) at `/buddy`: read-only HubSpot lookups, Haiku by default, daily caps.
 - Phase 2: `submissions` table already records X-dates, deals and tasks per producer for a report. Add a HubSpot workflow for outreach about 60 days before each X-date, plus a midyear check-in.
 - Phase 3 (personal lines as deals) shipped 2026-12-15.

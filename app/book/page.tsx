@@ -79,6 +79,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             <h1>{viewingOther ? `${book?.ownerName ?? who}'s book` : <>Your plan, <em>today</em>.</>}</h1>
             <p>Numbers logged in HubSpot against your {book?.scorecard?.year ?? ""} targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
           </div>
+          {!viewingOther && <a className="btn btn-on-dark btn-small" href="/buddy">Ask Broker Buddy</a>}
         </div>
       </div>
       <main className="book">
