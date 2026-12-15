@@ -303,3 +303,11 @@ dialog.json[open] { animation: pop 220ms var(--ease-out); }
 .buddy-note p { margin: 0; font-size: 14px; color: var(--grey-900); }
 .banner .buddy-inline { margin: -6px 0; }
 .rp-wait .buddy { width: 44px; height: 44px; }
+
+/* ---------- Shared nav ---------- */
+.topbar .brand-link { display: block; border-radius: 4px; }
+.topbar .who a[aria-current="page"] { text-decoration-thickness: 2px; font-weight: 700; }
+@media (max-width: 720px) {
+  .topbar-inner { flex-wrap: wrap; }
+  .topbar .who { flex-wrap: wrap; row-gap: 4px; }
+}

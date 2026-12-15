@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { BrokerBuddy } from "@/components/BrokerBuddy";
+import { TopBar } from "@/components/TopBar";
 import { getStaffSession } from "@/lib/auth";
 import { glifRoute } from "@/lib/submit";
 import { namedOwner } from "@/lib/owners";
@@ -14,18 +14,7 @@ export default async function Home() {
 
   return (
     <>
-      <header className="topbar">
-        <div className="topbar-inner">
-          {/* Real 2026 white lockup from the brand folder. Never redraw the logo. */}
-          <img src="/logo-white.svg" alt="Ai Insurance Organization" width={123} height={40} />
-          <div className="who">
-            <BrokerBuddy size={32} className="buddy-head" />
-            <a href="/report">Industry report</a>
-            <span>{email}</span>
-            <a href="/api/auth/signout">Sign out</a>
-          </div>
-        </div>
-      </header>
+      <TopBar email={email} current="intake" />
       <div className="hero">
         <div className="hero-inner">
           <h1>Log every line. Catch every <em>X-date</em>.</h1>
