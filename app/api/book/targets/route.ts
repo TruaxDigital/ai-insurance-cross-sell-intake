@@ -3,6 +3,7 @@ import { getStaffSession } from "@/lib/auth";
 import { isBookAdmin } from "@/lib/book/config";
 import { parseTargetsCsv, TARGET_CSV_HEADER } from "@/lib/book/scorecard";
 import { listAllTargets, upsertTargets } from "@/lib/book/store";
+import { localParts } from "@/lib/book/time";
 
 export const runtime = "nodejs";
 
@@ -15,7 +16,7 @@ async function admin() {
 /** Current targets as CSV, in the same shape the upload takes. Admins only. */
 export async function GET(req: Request) {
   if (!(await admin())) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
-  const year = Number(new URL(req.url).searchParams.get("year")) || new Date().getUTCFullYear();
+  const year = Number(new URL(req.url).searchParams.get("year")) || localParts(Date.now()).y;
   const rows = await listAllTargets(year);
   const csv = [TARGET_CSV_HEADER, ...rows.map((r) => [r.ownerEmail, r.month.slice(0, 7), r.gwp, r.newBusiness, r.newPolicies, r.leads].join(","))].join("\n");
   return new NextResponse(csv + "\n", {

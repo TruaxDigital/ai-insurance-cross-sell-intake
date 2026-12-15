@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const me = session.user!.email!.toLowerCase();
   const body = (await req.json().catch(() => ({}))) as { as?: string };
   const who = body.as && isBookAdmin(me) ? body.as.toLowerCase() : me;
-  const cached = await readCache(who, "book").catch(() => null);
+  const cached = await readCache(who, "actuals").catch(() => null);
   if (cached && Date.now() - cached.refreshedAt.getTime() < MIN_GAP_MS) {
     return NextResponse.json({ ok: true, skipped: true, refreshedAt: cached.refreshedAt.toISOString() });
   }

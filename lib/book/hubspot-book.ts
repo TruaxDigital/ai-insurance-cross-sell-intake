@@ -1,9 +1,10 @@
 import "server-only";
 import type { CrmRecord, HubSpotApi } from "../hubspot";
 import type { DealRow, LeadRow, MonthActual } from "./scorecard";
-import { monthKey } from "./scorecard";
+import { MONTHS, monthKey } from "./scorecard";
+import { localDayAsUtc, localMidnight, localParts } from "./time";
 
-// Read-only HubSpot queries behind My Book and Buddy chat. Every query is
+// Read-only HubSpot queries behind My Book. Every query is
 // filtered by hubspot_owner_id, so a producer only ever sees their own records.
 
 const DAY = 86_400_000;
@@ -33,7 +34,7 @@ const owner = (id: string): Filter => ({ propertyName: "hubspot_owner_id", opera
 const open: Filter = { propertyName: "hs_is_closed", operator: "EQ", value: "false" };
 const num = (v: string | null | undefined) => (v == null || v === "" ? 0 : Number(v) || 0);
 
-export const DEAL_PROPS = ["dealname", "dealstage", "x_date", "expiry_date", "notes_last_updated", "amount_in_home_currency", "line_of_business", "closedate"];
+export const DEAL_PROPS = ["dealname", "dealstage", "x_date", "expiry_date", "notes_last_updated", "amount_in_home_currency", "line_of_business", "closedate", "renewal_month"];
 
 export function toDealRow(r: CrmRecord): DealRow {
   const p = r.properties;
@@ -45,13 +46,14 @@ export function toDealRow(r: CrmRecord): DealRow {
     expiryDate: p.expiry_date,
     lastActivity: p.notes_last_updated,
     amount: p.amount_in_home_currency ? num(p.amount_in_home_currency) : null,
+    renewalMonth: p.renewal_month,
   };
 }
 
 /** Closed-won deals and new leads for the producer, by month, for one calendar year. */
 export async function fetchActuals(api: HubSpotApi, ownerId: string, year: number, today: Date): Promise<MonthActual[]> {
-  const from = Date.UTC(year, 0, 1);
-  const to = Date.UTC(year + 1, 0, 1) - 1;
+  const from = localMidnight(year, 0, 1);
+  const to = localMidnight(year + 1, 0, 1) - 1;
   const won = await searchAll(
     api,
     "deals",
@@ -81,10 +83,11 @@ export async function fetchActuals(api: HubSpotApi, ownerId: string, year: numbe
     r.newPolicies += 1;
   }
   // Leads: one count query per elapsed month (total only, no records pulled).
-  const lastMonth = today.getUTCFullYear() > year ? 11 : today.getUTCMonth();
+  const now = localParts(today.getTime());
+  const lastMonth = now.y > year ? 11 : now.m;
   for (let m = 0; m <= lastMonth; m++) {
-    const start = Date.UTC(year, m, 1);
-    const end = Date.UTC(year, m + 1, 1) - 1;
+    const start = localMidnight(year, m, 1);
+    const end = localMidnight(year, m + 1, 1) - 1;
     const res = await api.search("contacts", {
       filterGroups: [{ filters: [owner(ownerId), { propertyName: "createdate", operator: "BETWEEN", value: String(start), highValue: String(end) }] }],
       properties: ["createdate"],
@@ -95,15 +98,36 @@ export async function fetchActuals(api: HubSpotApi, ownerId: string, year: numbe
   return [...byMonth.values()];
 }
 
-/** Open deals with an X-date or policy expiry in the next 90 days. */
+/**
+ * Open deals with an X-date (x_date) or policy expiry (expiry_date) in the
+ * next 90 days, plus deals that only carry a renewal month (the intake form's
+ * month-only X-date) falling in this month or the next three.
+ */
 export async function fetchDateDeals(api: HubSpotApi, ownerId: string, today: Date): Promise<DealRow[]> {
-  const from = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  // Date-only HubSpot fields are stored at UTC midnight.
+  const from = localDayAsUtc(today.getTime());
   const to = from + 91 * DAY - 1;
   const range = (p: string): Filter => ({ propertyName: p, operator: "BETWEEN", value: String(from), highValue: String(to) });
+  const m = localParts(today.getTime()).m;
+  const months = [0, 1, 2, 3].map((i) => MONTHS[(m + i) % 12]);
   const rows = await searchAll(
     api,
     "deals",
-    { filterGroups: [{ filters: [owner(ownerId), open, range("x_date")] }, { filters: [owner(ownerId), open, range("expiry_date")] }], properties: DEAL_PROPS },
+    {
+      filterGroups: [
+        { filters: [owner(ownerId), open, range("x_date")] },
+        { filters: [owner(ownerId), open, range("expiry_date")] },
+        {
+          filters: [
+            owner(ownerId), open,
+            { propertyName: "renewal_month", operator: "IN", values: months },
+            { propertyName: "x_date", operator: "NOT_HAS_PROPERTY" },
+            { propertyName: "expiry_date", operator: "NOT_HAS_PROPERTY" },
+          ],
+        },
+      ],
+      properties: DEAL_PROPS,
+    },
     300,
   );
   return rows.map(toDealRow);
@@ -128,7 +152,7 @@ export async function fetchStaleDeals(api: HubSpotApi, ownerId: string, today: D
   return rows.map(toDealRow);
 }
 
-/** Leads from the last 14 days with no call, email or meeting logged, still New or Open. */
+/** Leads from the last 14 days with no call, email or meeting logged, lead status New, Open or blank. */
 export async function fetchUntouchedLeads(api: HubSpotApi, ownerId: string, today: Date, windowHours: number): Promise<LeadRow[]> {
   const since = String(today.getTime() - 14 * DAY);
   const before = String(today.getTime() - windowHours * 3_600_000);

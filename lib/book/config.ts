@@ -1,4 +1,4 @@
-// Settings for My Book (scorecard, Today list) and Buddy chat. Each can be
+// Settings for My Book (scorecard, Today list). Each can be
 // changed with an env var, no code change.
 
 function list(v: string | undefined): string[] {

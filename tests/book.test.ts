@@ -123,10 +123,10 @@ describe("today list", () => {
 describe("targets CSV", () => {
   it("parses rows, money formatting and quoted values", () => {
     const { rows, errors } = parseTargetsCsv(
-      'owner_email,month,gwp,new_business,new_policies,leads\nPat@getcertain.ca,2027-01,"$152,000",25000,2,8\npat@getcertain.ca,2027-02,152000,,2,8\n',
+      'owner_email,month,gwp,new_business,new_policies,leads\nPat@getcertain.ca,2027-01,"$10,000",5000,3,10\npat@getcertain.ca,2027-02,10000,,3,10\n',
     );
     expect(errors).toEqual([]);
-    expect(rows[0]).toEqual({ ownerEmail: "pat@getcertain.ca", month: "2027-01-01", gwp: 152000, newBusiness: 25000, newPolicies: 2, leads: 8 });
+    expect(rows[0]).toEqual({ ownerEmail: "pat@getcertain.ca", month: "2027-01-01", gwp: 10000, newBusiness: 5000, newPolicies: 3, leads: 10 });
     expect(rows[1].newBusiness).toBe(0);
   });
 
@@ -140,5 +140,33 @@ describe("targets CSV", () => {
 
   it("refuses a file without the header", () => {
     expect(parseTargetsCsv("a,b\n1,2").errors[0]).toMatch(/Missing column/);
+  });
+});
+
+describe("month-only X-dates and Toronto time", () => {
+  it("puts a renewal month on the list at the 1st of its next occurrence", () => {
+    const today = new Date(Date.UTC(2027, 0, 10, 15));
+    const list = buildTodayList(
+      [
+        { id: "m1", name: "Feb", renewalMonth: "February" },
+        { id: "m0", name: "Jan", renewalMonth: "January" },
+        { id: "m9", name: "Sep", renewalMonth: "September" },
+        { id: "mx", name: "Has date", renewalMonth: "February", xDate: "2027-06-30" },
+      ],
+      [], [], today, { staleDays: 30, leadWindowHours: 24 },
+    );
+    expect(list.dates.map((d) => [d.id, d.kind, d.daysOut])).toEqual([
+      ["m0", "X-date month", 0],
+      ["m1", "X-date month", 22],
+    ]);
+  });
+
+  it("counts a late-evening Toronto close in that month", async () => {
+    const { monthKey } = await import("@/lib/book/scorecard");
+    // Jan 31, 2027 at 9 PM Toronto is Feb 1 02:00 UTC.
+    expect(monthKey(new Date(Date.UTC(2027, 1, 1, 2)))).toBe("2027-01-01");
+    const { localMidnight } = await import("@/lib/book/time");
+    expect(new Date(localMidnight(2027, 6, 1)).toISOString()).toBe("2027-07-01T04:00:00.000Z");
+    expect(new Date(localMidnight(2027, 0, 1)).toISOString()).toBe("2027-01-01T05:00:00.000Z");
   });
 });

@@ -37,7 +37,7 @@ export function TargetsUpload({ header }: { header: string }) {
       </div>
       <div className="field">
         <label htmlFor="csvtext">Or paste the rows</label>
-        <textarea id="csvtext" className="input csv-box" value={text} onChange={(e) => setText(e.target.value)} placeholder={`${header}\nproducer@getcertain.ca,2027-01,152000,25000,2,8`} />
+        <textarea id="csvtext" className="input csv-box" value={text} onChange={(e) => setText(e.target.value)} placeholder={`${header}\nproducer@getcertain.ca,2027-01,10000,5000,3,10`} />
       </div>
       <div style={{ marginTop: 12 }}>
         <button type="button" className="btn btn-primary btn-small" onClick={save} aria-disabled={busy || !text.trim()}>

@@ -1,7 +1,7 @@
 import { BrokerBuddy } from "./BrokerBuddy";
 
 /** Staff header. Real 2026 white lockup from the brand folder. Never redraw the logo. */
-export function TopBar({ email, current }: { email: string; current?: "intake" | "book" | "buddy" | "report" | "targets" }) {
+export function TopBar({ email, current }: { email: string; current?: "intake" | "book" | "report" }) {
   const link = (href: string, key: typeof current, text: string) => (
     <a href={href} aria-current={current === key ? "page" : undefined}>{text}</a>
   );

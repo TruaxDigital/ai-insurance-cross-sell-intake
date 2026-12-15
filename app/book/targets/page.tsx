@@ -5,6 +5,7 @@ import { TargetsUpload } from "@/components/book/TargetsUpload";
 import { isBookAdmin } from "@/lib/book/config";
 import { listAllTargets } from "@/lib/book/store";
 import { TARGET_CSV_HEADER } from "@/lib/book/scorecard";
+import { localParts } from "@/lib/book/time";
 import "../book.css";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ export default async function TargetsPage({ searchParams }: { searchParams: Prom
   const me = session.user!.email!.toLowerCase();
   if (!isBookAdmin(me)) redirect("/book");
   const { year: y } = await searchParams;
-  const year = Number(y) || 2027;
+  const thisYear = localParts(Date.now()).y;
+  const year = Number(y) || thisYear;
   const rows = await listAllTargets(year);
   const byOwner = new Map<string, { gwp: number; nb: number; pol: number; leads: number; months: number }>();
   for (const r of rows) {
@@ -39,7 +41,12 @@ export default async function TargetsPage({ searchParams }: { searchParams: Prom
         <section className="card" aria-labelledby="cur">
           <div className="row-head">
             <h2 id="cur">Loaded for {year}</h2>
-            <a className="btn btn-secondary btn-small" href={`/api/book/targets?year=${year}`}>Download CSV</a>
+            <div className="admin-bar">
+              {[thisYear, thisYear + 1].map((yy) => (
+                <a key={yy} href={`/book/targets?year=${yy}`} aria-current={yy === year ? "page" : undefined}>{yy}</a>
+              ))}
+              <a className="btn btn-secondary btn-small" href={`/api/book/targets?year=${year}`}>Download CSV</a>
+            </div>
           </div>
           {byOwner.size === 0 ? <p className="empty">No targets loaded for {year} yet.</p> : (
             <table className="targets-table">

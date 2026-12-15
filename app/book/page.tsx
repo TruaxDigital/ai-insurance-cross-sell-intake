@@ -77,7 +77,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         <div className="hero-inner book-hero">
           <div>
             <h1>{viewingOther ? `${book?.ownerName ?? who}'s book` : <>Your plan, <em>today</em>.</>}</h1>
-            <p>Numbers logged in HubSpot against your 2027 targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
+            <p>Numbers logged in HubSpot against your {book?.scorecard?.year ?? ""} targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
           </div>
         </div>
       </div>
@@ -116,7 +116,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
               </div>
             ) : (
               <p className="help">
-                {book.scorecard.year} GWP target: <b className="num">{money.format(book.scorecard.gwpTargetYear)}</b>. GWP includes renewals in SIG, so it isn&apos;t measured here.
+                {book.scorecard.year} GWP target: <b className="num">{money.format(book.scorecard.gwpTargetYear)}</b>. This page shows the GWP target only. It doesn&apos;t measure GWP.
               </p>
             )}
             <div className="periods">
@@ -129,7 +129,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             </div>
             <p className="help">
               {(["newBusiness", "newPolicies", "leads"] as Metric[]).map((k) => `${LABEL[k]}: ${HINT[k]}.`).join(" ")} Shortfall from earlier months rolls into the current month and quarter.
-              {book.refreshedAt && <> Updated {new Date(book.refreshedAt).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" })}.</>}
+              {book.refreshedAt && <> Scorecard updated {new Date(book.refreshedAt).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" })}.</>}
             </p>
           </section>
         )}
@@ -140,14 +140,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             <div className="today">
               <div>
                 <h3>X-dates and expiries <span className="count num">{book.today.dates.length}</span></h3>
-                <p className="help">Open deals with an X-date or policy expiry in the next 90 days.</p>
+                <p className="help">Open deals with an X-date or policy expiry in the next 90 days, or a renewal month in the next three.</p>
                 {book.today.dates.length === 0 ? <p className="empty">Nothing in the next 90 days.</p> : (
                   <ul className="items">
                     {book.today.dates.slice(0, 40).map((d) => (
                       <li key={d.id + d.kind}>
                         <span className={`pill b${d.bucket}`}>{d.daysOut === 0 ? "Today" : `${d.daysOut}d`}</span>
                         <a href={recordUrl("0-3", d.id)} target="_blank" rel="noreferrer">{d.name}</a>
-                        <span className="meta">{d.kind} {shortDate(d.date)}</span>
+                        <span className="meta">{d.kind === "X-date month" ? `X-date ${d.renewalMonth}` : `${d.kind} ${shortDate(d.date)}`}</span>
                       </li>
                     ))}
                   </ul>
@@ -169,7 +169,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
               </div>
               <div>
                 <h3>Untouched leads <span className="count num">{book.today.untouched.length}</span></h3>
-                <p className="help">New or Open leads from the last 14 days, no call, email or meeting after {leadWindowHours()} hours.</p>
+                <p className="help">Leads from the last 14 days with lead status New, Open or blank, and no call, email or meeting after {leadWindowHours()} hours.</p>
                 {book.today.untouched.length === 0 ? <p className="empty">No leads waiting.</p> : (
                   <ul className="items">
                     {book.today.untouched.slice(0, 40).map((l) => (

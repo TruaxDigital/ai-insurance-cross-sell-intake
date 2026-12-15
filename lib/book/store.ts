@@ -5,7 +5,7 @@ import type { MonthTarget, TargetRow } from "./scorecard";
 
 // Neon tables for My Book. Plan targets live only here, never in the repo.
 //   book_targets: one row per producer per month, loaded by Roberta.
-//   book_cache:   last built scorecard actuals and Today list per producer.
+//   book_cache:   last built scorecard totals per producer (numbers only, no client data).
 
 let ready: Promise<void> | null = null;
 

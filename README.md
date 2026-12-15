@@ -85,13 +85,13 @@ Optional: `DEDUPE_WINDOW_DAYS`, `OWNER_PERSONAL_LINES`, `OWNER_GROUP_LIFE`, `TAS
 | STALE_DEAL_DAYS | Optional, default 30 |
 | LEAD_RESPONSE_HOURS | Optional, default 24 |
 
-`vercel.json` runs `/api/book/sync` daily at 09:00 UTC (4 AM Toronto). It rebuilds the cache for every producer with a targets row. Pages also rebuild a cache older than 26 hours, and the Refresh button rebuilds on demand (once per 5 minutes).
+`vercel.json` runs `/api/book/sync` daily at 09:00 UTC (4 AM Toronto in winter, 5 AM in summer). It rebuilds the cache for every producer with a targets row. Pages also rebuild a cache older than 26 hours, and the Refresh button rebuilds on demand (once per 5 minutes).
 
 Targets: an admin opens `/book/targets` and uploads a CSV, one row per producer per month:
 
 ```
 owner_email,month,gwp,new_business,new_policies,leads
-producer@getcertain.ca,2027-01,152000,25000,2,8
+producer@getcertain.ca,2027-01,10000,5000,3,10
 ```
 
 Plan figures live only in Neon (`book_targets`). Never commit them.

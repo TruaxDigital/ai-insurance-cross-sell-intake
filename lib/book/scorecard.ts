@@ -1,5 +1,7 @@
 // Pure scorecard and Today list math. No I/O, so it is unit tested directly.
-// Actuals come from HubSpot only (DECISIONS pending entry, Aaron 2026-12-15).
+// Actuals come from HubSpot only (Aaron, 2026-12-15).
+
+import { localDayAsUtc, localMonthKey, localParts } from "./time";
 
 export interface MonthTarget {
   /** First day of the month, YYYY-MM-01. */
@@ -46,8 +48,9 @@ export interface Scorecard {
   periods: PeriodCard[];
 }
 
+/** Toronto month of the date, as "YYYY-MM-01". */
 export function monthKey(d: Date): string {
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+  return localMonthKey(d.getTime());
 }
 
 function quarterOf(month: string): number {
@@ -63,7 +66,7 @@ const ratio = (a: number, t: number) => (t > 0 ? a / t : null);
  * the same year. Over-delivery does not reduce later targets.
  */
 export function buildScorecard(targets: MonthTarget[], actuals: MonthActual[], today: Date): Scorecard {
-  const year = today.getUTCFullYear();
+  const year = localParts(today.getTime()).y;
   const current = monthKey(today);
   const inYear = (m: string) => m.startsWith(String(year));
   const t = new Map(targets.filter((x) => inYear(x.month)).map((x) => [x.month, x]));
@@ -113,7 +116,11 @@ export interface DealRow {
   expiryDate?: string | null;
   lastActivity?: string | null;
   amount?: number | null;
+  /** Full month name, set when the X-date was captured as a month only. */
+  renewalMonth?: string | null;
 }
+
+export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 export interface LeadRow {
   id: string;
@@ -124,7 +131,7 @@ export interface LeadRow {
 }
 
 export interface DateItem extends DealRow {
-  kind: "X-date" | "Expiry";
+  kind: "X-date" | "Expiry" | "X-date month";
   date: string;
   daysOut: number;
   bucket: 30 | 60 | 90;
@@ -162,7 +169,8 @@ export function buildTodayList(
   today: Date,
   opts: { staleDays: number; leadWindowHours: number },
 ): TodayList {
-  const t0 = dayStart(today);
+  // HubSpot date-only fields are UTC midnight. Compare them to Toronto's calendar date.
+  const t0 = localDayAsUtc(today.getTime());
   const dates: DateItem[] = [];
   for (const d of dateDeals) {
     for (const [kind, raw] of [["X-date", d.xDate], ["Expiry", d.expiryDate]] as const) {
@@ -171,6 +179,16 @@ export function buildTodayList(
       const daysOut = Math.round((dayStart(new Date(ms)) - t0) / DAY);
       const bucket = bucketFor(daysOut);
       if (bucket) dates.push({ ...d, kind, date: new Date(ms).toISOString().slice(0, 10), daysOut, bucket });
+    }
+    // Month-only X-date: count to the 1st of its next occurrence. This month counts as today.
+    const mi = d.renewalMonth ? MONTHS.indexOf(d.renewalMonth) : -1;
+    if (mi >= 0 && !d.xDate && !d.expiryDate) {
+      const now = new Date(t0);
+      const y = now.getUTCFullYear() + (mi < now.getUTCMonth() ? 1 : 0);
+      const first = Date.UTC(y, mi, 1);
+      const daysOut = Math.max(0, Math.round((first - t0) / DAY));
+      const bucket = bucketFor(daysOut);
+      if (bucket) dates.push({ ...d, kind: "X-date month", date: new Date(first).toISOString().slice(0, 10), daysOut, bucket });
     }
   }
   dates.sort((x, y) => x.daysOut - y.daysOut);
