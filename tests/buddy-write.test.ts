@@ -165,6 +165,18 @@ describe("proposals", () => {
     expect(records.deals[0].properties.dealstage).toBe("s1");
   });
 
+  it("undo writes a blank field back as empty, and restores a lead status", async () => {
+    const { api, updates, failNotes, records } = fake();
+    const d = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: null, x_date: null, expiry_date: "2027-06-01" });
+    const c = await P.proposeLeadStatus(ctx(api), { contact_id: "1", lead_status: "Attempted to Contact" });
+    failNotes.on = true;
+    await expect(P.applyProposal(d, "Pat", api, now)).rejects.toThrow(/undid the change/);
+    expect(updates[1].properties).toEqual({ expiry_date: "" });
+    await expect(P.applyProposal(c, "Pat", api, now)).rejects.toThrow(/undid the change/);
+    expect(updates[3].properties).toEqual({ hs_lead_status: "NEW" });
+    expect(records.contacts[0].properties.hs_lead_status).toBe("NEW");
+  });
+
   it("says so plainly when both the log note and the undo fail", async () => {
     const { api, failNotes } = fake();
     const p = await P.proposeLeadStatus(ctx(api), { contact_id: "1", lead_status: "Attempted to Contact" });
