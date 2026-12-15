@@ -91,6 +91,10 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
   const { y, m, d } = localParts(ctx.now.getTime());
   const date = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
   const who = ctx.ownerName ? `${ctx.ownerName} (${ctx.email})` : ctx.email;
+  // "This deal" or "this client" means the record on screen. Its name is HubSpot data, so it is quoted.
+  const inView = ctx.inView
+    ? ` Record in view: ${ctx.inView.objectType === "deals" ? "deal" : "contact"} ${ctx.inView.recordId} ${JSON.stringify(ctx.inView.name.slice(0, 120))}.`
+    : "";
 
   const messages: Anthropic.Beta.BetaMessageParam[] = trimHistory(history).map((t) => ({ role: t.role, content: t.text }));
   if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
@@ -98,7 +102,7 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
     role: "user",
     content: [
       // Context that changes per producer and day sits in the user turn, after the cached prefix.
-      { type: "text", text: `[Signed in: ${who}. Today in Toronto: ${date}.]` },
+      { type: "text", text: `[Signed in: ${who}. Today in Toronto: ${date}.${inView}]` },
       { type: "text", text: message.slice(0, MAX_MESSAGE_CHARS) },
     ],
   });

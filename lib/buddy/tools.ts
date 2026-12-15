@@ -17,6 +17,8 @@ export interface BuddyContext {
   ownerName: string | null;
   api: HubSpotApi;
   now: Date;
+  /** The record open on screen, already checked to be this producer's. */
+  inView?: { objectType: "deals" | "contacts"; recordId: string; name: string } | null;
 }
 
 type Tool = Anthropic.Beta.BetaTool;

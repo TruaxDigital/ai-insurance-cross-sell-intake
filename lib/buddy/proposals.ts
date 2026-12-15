@@ -132,6 +132,17 @@ async function ownedRecord(ctx: Ctx, objectType: "deals" | "contacts", id: strin
   return r;
 }
 
+/** The record on screen, if it exists and is this producer's. Never throws. */
+export async function recordInView(ctx: Ctx, objectType: "deals" | "contacts", id: string) {
+  try {
+    const r = await ownedRecord(ctx, objectType, id);
+    const name = objectType === "deals" ? r.properties.dealname || `Deal ${r.id}` : contactName(r.properties);
+    return { objectType, recordId: r.id, name };
+  } catch {
+    return null;
+  }
+}
+
 const contactName = (p: Record<string, string | null>) => [p.firstname, p.lastname].filter(Boolean).join(" ") || p.email || "Contact";
 const base = (ctx: Ctx) => ({ v: 1 as const, email: ctx.email.toLowerCase(), ownerId: ctx.ownerId, jti: randomUUID(), exp: ctx.now.getTime() + TTL_MS });
 
