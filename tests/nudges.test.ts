@@ -35,7 +35,7 @@ describe("rankNudges", () => {
     expect(ids).not.toContain("stale_deal:1"); // same deal, keep the higher score
     expect(ids).toEqual(expect.arrayContaining(["stale_deal:2", "stale_deal:3", "untouched_lead:9", "overdue_task:t1", "report_suggestion:7"]));
     const task = out.find((n) => n.kind === "overdue_task")!;
-    expect(task.daysOut).toBe(-6);
+    expect(task.daysOut).toBe(-5);
     expect(task.dueDate).toBe("2027-01-05");
     expect(out.find((n) => n.id === "stale_deal:2")!.action).toMatchObject({ type: "ask_buddy", label: "Close it out or set a next step" });
     expect(out.find((n) => n.id === "stale_deal:3")!.framework).toBe("Blount: Law of Replacement");
@@ -54,14 +54,20 @@ describe("rankNudges", () => {
 
 describe("getNudges", () => {
   it("survives a failing source, drops deals with a report, and respects the limit", async () => {
+    const bodies: Record<string, any> = {};
     const api: any = {
-      async search(type: string) {
+      async search(type: string, body: any) {
+        bodies[type] = body;
         if (type === "tasks") throw new Error("no tasks scope");
         return { total: 2, results: [{ id: "55", properties: { dealname: "Has report" } }, { id: "56", properties: { dealname: "No report" } }] };
       },
     };
     const out = await N.getNudges("pat@getcertain.ca", { limit: 5 }, api, now);
     expect(out.map((n) => n.id)).toEqual(["report_suggestion:56"]);
+    const f = (type: string) => Object.fromEntries(bodies[type].filterGroups[0].filters.map((x: any) => [x.propertyName, [x.operator, x.value]]));
+    expect(f("tasks")).toEqual({ hubspot_owner_id: ["EQ", "111"], hs_task_status: ["NEQ", "COMPLETED"], hs_timestamp: ["LT", String(now.getTime())] });
+    expect(f("deals")).toMatchObject({ hubspot_owner_id: ["EQ", "111"], pipeline: ["EQ", "862371082"], hs_is_closed: ["EQ", "false"], createdate: ["GTE", String(now.getTime() - 45 * 86_400_000)] });
+    for (const n of out) if (n.action.type === "ask_buddy") expect(n.action.prompt).not.toContain(n.recordName);
   });
 });
 
@@ -75,5 +81,13 @@ describe("recordInView", () => {
     const ctx = { email: "pat@getcertain.ca", ownerId: "111", api, now };
     expect(await P.recordInView(ctx, "deals", "1")).toEqual({ objectType: "deals", recordId: "1", name: "Mine" });
     expect(await P.recordInView(ctx, "deals", "2")).toBeNull();
+  });
+});
+
+vi.mock("@/lib/auth", () => ({ getStaffSession: async () => null }));
+describe("GET /api/buddy/nudges", () => {
+  it("needs a signed-in user", async () => {
+    const { GET } = await import("@/app/api/buddy/nudges/route");
+    expect((await GET(new Request("http://x/api/buddy/nudges?limit=99"))).status).toBe(401);
   });
 });

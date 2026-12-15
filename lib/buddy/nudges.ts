@@ -57,7 +57,7 @@ const taskUrl = () => `https://app.hubspot.com/tasks/${process.env.HUBSPOT_PORTA
 const DAY = 86_400_000;
 const COMMERCIAL_PIPELINE = "862371082";
 
-/** Days after which a quiet deal is put up for closing out, not just a follow-up. */
+/** Days after which a quiet deal is put up for closing out instead of a follow-up. */
 export const CLOSE_OUT_DAYS = 60;
 
 /** The weakest metric this month (lowest share of target), or null without targets. */
@@ -100,7 +100,7 @@ export function rankNudges(
       daysOut: d.daysOut,
       premium: d.amount ?? null,
       link: url("0-3", d.id),
-      action: { type: "ask_buddy", label: "Plan the renewal call", prompt: `Help me prepare for the renewal on deal ${d.id} (${d.name}). Give me a short pre-call plan.` },
+      action: { type: "ask_buddy", label: "Plan the renewal call", prompt: `Help me prepare for the renewal on deal ${d.id}. Give me a short pre-call plan.` },
       score: 60 - Math.min(d.daysOut, 90) / 3 + dealBoost,
     });
   }
@@ -121,8 +121,8 @@ export function rankNudges(
       premium: d.amount ?? null,
       link: url("0-3", d.id),
       action: closeOut
-        ? { type: "ask_buddy", label: "Close it out or set a next step", prompt: `Deal ${d.id} (${d.name}) has gone quiet. Should I mark it Closed Lost or log a next step? Propose the change.` }
-        : { type: "ask_buddy", label: "Log a next step", prompt: `Draft a short next-step note for deal ${d.id} (${d.name}) and propose it.` },
+        ? { type: "ask_buddy", label: "Close it out or set a next step", prompt: `Deal ${d.id} has gone quiet. Should I mark it Closed Lost or log a next step? Propose the change.` }
+        : { type: "ask_buddy", label: "Log a next step", prompt: `Draft a short next-step note for deal ${d.id} and propose it.` },
       score: 35 + Math.min(quiet ?? 90, 120) / 6 + dealBoost,
     });
   }
@@ -147,7 +147,7 @@ export function rankNudges(
 
   for (const t of input.tasks) {
     const dueMs = t.due ? Date.parse(t.due) : NaN;
-    const daysOut = Number.isNaN(dueMs) ? null : Math.floor((dueMs - now.getTime()) / DAY);
+    const daysOut = Number.isNaN(dueMs) ? null : Math.ceil((dueMs - now.getTime()) / DAY);
     out.push({
       id: `overdue_task:${t.id}`,
       kind: "overdue_task",
@@ -178,7 +178,7 @@ export function rankNudges(
       daysOut: null,
       premium: d.amount,
       link: url("0-3", d.id),
-      action: { type: "link", label: "Build industry report", href: `/report?deal=${encodeURIComponent(d.id)}` },
+      action: { type: "link", label: "Build industry report", href: "/report" },
       score: 30 + dealBoost,
     });
   }
