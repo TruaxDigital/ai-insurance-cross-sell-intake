@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   spent: new Set<string>(),
   applied: 0,
   failApply: false,
+  undoMsg: "" as string,
 }));
 
 vi.mock("@/lib/auth", () => ({ getStaffSession: async () => state.session }));
@@ -20,6 +21,7 @@ vi.mock("@/lib/buddy/proposals", async (orig) => {
   return {
     ...real,
     applyProposal: async () => {
+      if (state.undoMsg) throw new real.ProposalError(state.undoMsg);
       if (state.failApply) throw new Error("HubSpot down");
       state.applied++;
       return { link: "https://app.hubspot.com/x", noteLogged: true };
@@ -44,6 +46,7 @@ beforeEach(() => {
   state.spent.clear();
   state.applied = 0;
   state.failApply = false;
+  state.undoMsg = "";
 });
 
 describe("POST /api/buddy/confirm", () => {
@@ -75,6 +78,14 @@ describe("POST /api/buddy/confirm", () => {
     expect(state.spent.size).toBe(0);
     state.failApply = false;
     expect((await post(token())).status).toBe(200);
+  });
+
+  it("passes an undo message through as a 400 and frees the token", async () => {
+    state.undoMsg = "Buddy undid the change. Nothing changed.";
+    const res = await post(token());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe(state.undoMsg);
+    expect(state.spent.size).toBe(0);
   });
 
   it("refuses a forged token", async () => {

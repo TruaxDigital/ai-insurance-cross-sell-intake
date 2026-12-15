@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
-import { ASSOC, assoc, HubSpotError, recordUrl, type HubSpotApi } from "../hubspot";
+import { ASSOC, assoc, describeError, HubSpotError, recordUrl, type HubSpotApi } from "../hubspot";
 
 // HubSpot updates from Buddy chat. The model can only PROPOSE a change.
 // A proposal is a signed token the browser shows as a confirm card. Nothing
@@ -240,12 +240,18 @@ export async function applyProposal(p: Proposal, actorName: string, api: HubSpot
     await note();
     return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged: true };
   }
-  let noteLogged = true;
   try {
     await note();
-  } catch {
-    // The update itself went through. Say the log note failed rather than hide it.
-    noteLogged = false;
+  } catch (noteErr) {
+    // Aaron's rule (2026-12-15): no change stays in HubSpot without its log note.
+    // Put the old values back, then report that nothing changed.
+    const undo = Object.fromEntries(Object.keys(p.set).map((k) => [k, p.before[k] ?? ""]));
+    try {
+      await api.update!(p.objectType, p.id, undo);
+    } catch (undoErr) {
+      throw new ProposalError(`The change saved but its log note didn't (${describeError(noteErr)}), and undoing it failed (${describeError(undoErr)}). Check the record in HubSpot and add a note by hand.`);
+    }
+    throw new ProposalError(`HubSpot didn't save the log note (${describeError(noteErr)}), so Buddy undid the change. Nothing changed. Try again in a minute.`);
   }
-  return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged };
+  return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged: true };
 }

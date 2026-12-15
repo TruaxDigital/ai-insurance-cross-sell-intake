@@ -27,7 +27,8 @@ export async function POST(req: Request) {
     const out = await applyProposal(p, owner.name ?? email, hubspot);
     return NextResponse.json({ ok: true, ...out });
   } catch (e) {
-    // applyProposal throws only before anything is written, so the token can be used again.
+    // Free the token so the producer can retry. If an undo failed and the change
+    // is still live, a retry is refused by the "changed since" check anyway.
     if (claimed) await releaseToken(claimed).catch(() => undefined);
     const msg = e instanceof ProposalError ? e.message : `HubSpot didn't take the change: ${describeError(e)}`;
     return NextResponse.json({ ok: false, error: msg }, { status: e instanceof ProposalError ? 400 : 502 });
