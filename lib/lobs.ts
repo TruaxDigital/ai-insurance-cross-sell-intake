@@ -137,4 +137,5 @@ export const SATISFACTION_OPTIONS = [
 export type Satisfaction = (typeof SATISFACTION_OPTIONS)[number];
 
 export const CROSS_SELL_STATUS_INITIAL = "Assigned - Awaiting Pickup";
-export const DEAL_SOURCE = "Cross Sell - Producer Referral";
+/** Contact Lead Source for new contacts. Deal Source syncs from it in HubSpot. */
+export const LEAD_SOURCE = "Cross Sell - Producer Referral";

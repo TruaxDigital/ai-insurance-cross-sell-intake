@@ -2,7 +2,7 @@ import {
   LOB_BY_KEY,
   MONTH_TO_HUBSPOT,
   CROSS_SELL_STATUS_INITIAL,
-  DEAL_SOURCE,
+  LEAD_SOURCE,
   type DealRoute,
   type LobDef,
 } from "./lobs";
@@ -186,7 +186,10 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
       contact = { id: found.results[0].id, url: recordUrl("0-1", found.results[0].id), created: false };
     } else {
       const { firstname, lastname } = splitName(sub.clientName);
-      const props: Record<string, string> = { email: sub.clientEmail, firstname };
+      // Deal Source on deals is a property sync from the contact's Lead Source
+      // (read-only through the API), so attribution is set on new contacts only.
+      // Existing contacts keep their original Lead Source.
+      const props: Record<string, string> = { email: sub.clientEmail, firstname, lead_source: LEAD_SOURCE };
       if (lastname) props.lastname = lastname;
       if (sub.clientCompany) props.company = sub.clientCompany;
       const c = await api.create(
@@ -260,7 +263,6 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
           pipeline: route.pipeline,
           dealstage: route.dealstage,
           line_of_business: def.hubspotLob!,
-          deal_source: DEAL_SOURCE,
           cross_sell_status: CROSS_SELL_STATUS_INITIAL,
           referring_producer_email: sub.producerEmail,
           quote_requested: line.quoteRequested ? "true" : "false",

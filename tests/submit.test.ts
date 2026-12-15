@@ -43,12 +43,14 @@ describe("acceptance (logic level, fake HubSpot)", () => {
       insurance_company: "HAL",
       estimated_premium: "4200",
       expiry_date: "2027-03-01",
-      deal_source: "Cross Sell - Producer Referral",
       cross_sell_status: "Assigned - Awaiting Pickup",
       referring_producer_email: "producer@getcertain.ca",
       quote_requested: "false",
       dealname: "ZZTEST - Jane Doe - Errors & Omissions - Cross-Sell",
     });
+    // Deal Source is a HubSpot property sync from the contact, so the API must not write it.
+    expect(p).not.toHaveProperty("deal_source");
+    expect(fake.of("contacts")[0].properties.lead_source).toBe("Cross Sell - Producer Referral");
     // Associations are set in the create call, not afterwards.
     expect(deals[0].associations.map((a) => a.types[0].associationTypeId)).toContain(ASSOC.dealToContact);
   });
@@ -121,6 +123,8 @@ describe("acceptance (logic level, fake HubSpot)", () => {
     const { res } = await run(sub([line("HOME", "Home")]), fake);
     expect(fake.of("contacts")).toHaveLength(1);
     expect(res.contact?.created).toBe(false);
+    // An existing client's original Lead Source is never overwritten.
+    expect(fake.of("contacts")[0].properties.lead_source).toBeUndefined();
   });
 
   it("4. a company is created and associated to the contact and every deal and task", async () => {
