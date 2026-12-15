@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStaffSession, ALLOWED_DOMAIN } from "@/lib/auth";
 import { SignInButton } from "./SignInButton";
+import { BrokerBuddy } from "@/components/BrokerBuddy";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
     <main className="signin">
       <div className="panel">
         <img src="/logo-black.svg" alt="Ai Insurance Organization" width={148} height={48} />
+        <div className="signin-buddy">
+          <BrokerBuddy size={112} animated />
+          <p className="buddy-says">Hi, I&apos;m Broker Buddy. Let&apos;s log some lines.</p>
+        </div>
         <h1>Cross-sell intake</h1>
         <p>Sign in with your {ALLOWED_DOMAIN} Google account.</p>
         {error && (

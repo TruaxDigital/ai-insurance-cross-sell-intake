@@ -292,3 +292,14 @@ dialog.json[open] { animation: pop 220ms var(--ease-out); }
 .legal p, .legal li { font-size: 16px; }
 .legal ul { padding-left: 20px; margin: 0; }
 .legal a { color: var(--navy-500); }
+
+/* Broker Buddy (staff screens only, never client-facing output) */
+.buddy { display: block; flex: none; }
+.signin .signin-buddy { display: grid; justify-items: center; gap: 8px; margin: 0 0 20px; }
+.signin .signin-buddy img { height: 112px; width: 112px; margin: 0; }
+.signin .buddy-says { margin: 0; font-size: 14px; color: var(--grey-900); }
+.topbar .who .buddy-head { height: 32px; width: 32px; background: var(--white); border-radius: 50%; }
+.buddy-note { display: flex; gap: 12px; align-items: center; background: var(--canvas); border-radius: var(--r-input); padding: 10px 12px; margin: 0 0 12px; }
+.buddy-note p { margin: 0; font-size: 14px; color: var(--grey-900); }
+.banner .buddy-inline { margin: -6px 0; }
+.rp-wait .buddy { width: 44px; height: 44px; }

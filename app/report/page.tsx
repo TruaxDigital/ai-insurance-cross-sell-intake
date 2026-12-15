@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { BrokerBuddy } from "@/components/BrokerBuddy";
 import { getStaffSession } from "@/lib/auth";
 import { ReportBuilder } from "@/components/report/ReportBuilder";
 import "./report.css";
@@ -18,6 +19,7 @@ export default async function ReportPage() {
           {/* Real 2026 white lockup from the brand folder. Never redraw the logo. */}
           <img src="/logo-white.svg" alt="Ai Insurance Organization" width={123} height={40} />
           <div className="who">
+            <BrokerBuddy size={32} className="buddy-head" />
             <a href="/">Intake form</a>
             <span>{email}</span>
             <a href="/api/auth/signout">Sign out</a>
