@@ -1,6 +1,15 @@
 # Cross-Sell Opportunity Intake
 
-Internal tool for Ai Insurance Organization producers. Log every line a lead or client carries, with X-dates, in one pass. Commercial lines (E&O, CGL, Commercial Fleet) become deals in the Commercial New Business pipeline. Home, Personal Auto, Group Benefits and Other become follow-up tasks. A summary note lands on the contact.
+Internal tool for Ai Insurance Organization producers. Log every line a lead or client carries, with X-dates, in one pass. Routing:
+
+| Line | Becomes | Owner |
+|---|---|---|
+| E&O, CGL, Commercial Fleet | Deal, AI - Commercial New Business, New Inquiry | The producer, or a producer picked from that line's HubSpot Team |
+| Home, Personal Auto | Deal, AI - Personal New Business, Cross-Sell Opportunity | Vivek Patel (`OWNER_PERSONAL_LINES`) |
+| Group Benefits | Deal in the Group and Life pipeline once `GLIF_PIPELINE_ID` and `GLIF_STAGE_ID` are set, a task until then | Naresh Vyas (`OWNER_GROUP_LIFE`) |
+| Other | Follow-up task | Aaron Truax (`TASK_OWNER_OTHER`), or a producer picked from any LOB team |
+
+Handoffs use HubSpot Teams named "LOB - ..." (list in `lib/roster.ts`, from the 2027 team roster sheet). Until a team exists in HubSpot, the roster in that file is the fallback. A summary note lands on the contact.
 
 Rules for working in this repo: AGENTS.md. What to build: SPEC.md. What's settled: DECISIONS.md.
 
@@ -20,7 +29,8 @@ HubSpot > Settings > Integrations > Private Apps > Create. Name it "Cross-Sell I
 | crm.objects.contacts.read / write | Find or create the contact. Notes and tasks on the contact also ride on this scope. |
 | crm.objects.companies.read / write | Find or create the company |
 | crm.objects.deals.read / write | Dedupe and create deals |
-| crm.objects.owners.read | Producer email to owner ID |
+| crm.objects.owners.read | Producer email to owner ID, and each owner's HubSpot Teams |
+| settings.users.teams.read (optional) | Team membership if the owners API does not return teams |
 | crm.schemas.deals.read | Live carrier list (insurance_company options) |
 | crm.objects.tasks.read (if listed) | Task dedupe search |
 | crm.schemas.deals.write | Only for the one-time property script below. Remove after. |
@@ -65,7 +75,7 @@ Vercel project > Storage > Create > Neon (Postgres). Connect it to this project.
 | ALLOWED_EMAIL_DOMAIN | getcertain.ca |
 | DATABASE_URL | set by step 4 |
 
-Optional: `DEDUPE_WINDOW_DAYS`, `TASK_OWNER_HOME_AUTO`, `TASK_OWNER_GLIF`, `TASK_OWNER_OTHER` (owner full names), `FALLBACK_OWNER_EMAIL` (blank = leave unowned).
+Optional: `DEDUPE_WINDOW_DAYS`, `OWNER_PERSONAL_LINES`, `OWNER_GROUP_LIFE`, `TASK_OWNER_OTHER` (owner full names), `GLIF_PIPELINE_ID`, `GLIF_STAGE_ID`, `GLIF_CLOSED_STAGES` (comma separated), `FALLBACK_OWNER_EMAIL` (blank = leave unowned).
 
 ## Acceptance tests (live, ZZTEST only)
 Use client names starting "ZZTEST - " and a disposable email. After the run, delete the ZZTEST contact, company, deals, tasks and notes in HubSpot.
@@ -73,10 +83,10 @@ Use client names starting "ZZTEST - " and a disposable email. After the run, del
 | # | Do this | Expect |
 |---|---|---|
 | 1 | New client, E&O only, carrier "Intact Insurance", premium, exact date | 1 deal, pipeline AI - Commercial New Business, stage New Inquiry, owner = you, Insurance Company = Intact |
-| 2 | Home + Personal Auto | 2 tasks (Vivek Patel), 0 deals |
+| 2 | Home + Personal Auto | 2 deals in AI - Personal New Business, Cross-Sell Opportunity, owner Vivek Patel |
 | 3 | Resubmit with the same client email, a different line | Same contact reused |
-| 4 | Add company "ZZTEST - Acme" | Company linked to contact, deal and tasks |
-| 5 | Assign a line to `nobody@getcertain.ca` | Rest saves, that line shows a warning |
+| 4 | Add company "ZZTEST - Acme" | Company linked to contact, deals and tasks |
+| 5 | Hand a CGL line to a producer on the General Liability team | Deal owned by that producer |
 | 6 | Repeat test 1 exactly | "Already exists", duplicate note on the deal |
 | 7 | Any submit | Summary note on the contact |
 | 8 | One line exact date, one line month only | expiry_date and renewal_month set |
@@ -87,4 +97,4 @@ Use client names starting "ZZTEST - " and a disposable email. After the run, del
 
 ## Phasing
 - Phase 2: `submissions` table already records X-dates, deals and tasks per producer for a report. Add a HubSpot workflow for outreach about 60 days before each X-date, plus a midyear check-in.
-- Phase 3: to make Home and Auto real deals, set `dealEligible: true` and a `dealRoute` of pipeline 915489373, stage 1395821479 ("Cross-Sell Opportunity") in `lib/lobs.ts`, and add that pipeline's closed stages to the dedupe filter.
+- Phase 3 (personal lines as deals) shipped 2026-12-15.

@@ -58,22 +58,61 @@ describe("acceptance (logic level, fake HubSpot)", () => {
     expect(fake.of("deals")[0].properties.line_of_business).toBe("C/AU");
   });
 
-  it("2. Home + Personal Auto creates two tasks and zero deals, owned by the LOB default", async () => {
-    const { res, fake } = await run(sub([line("HOME", "Home"), line("AUTO", "Personal Auto")]));
+  it("2. Home + Personal Auto create two deals in the Personal pipeline, owned by Vivek, whoever logs them", async () => {
+    const { res, fake } = await run(sub([
+      line("HOME", "Home"),
+      line("AUTO", "Personal Auto", { ownerChoice: "assign", assignedProducerEmail: "producer@getcertain.ca" }),
+    ]));
     expect(res.ok).toBe(true);
-    expect(fake.of("deals")).toHaveLength(0);
+    expect(fake.of("tasks")).toHaveLength(0);
+    const deals = fake.of("deals");
+    expect(deals).toHaveLength(2);
+    for (const d of deals) {
+      expect(d.properties).toMatchObject({ pipeline: "915489373", dealstage: "1395821479", hubspot_owner_id: "75464903" });
+    }
+    expect(deals.map((d) => d.properties.line_of_business)).toEqual(["HOME", "AUTO"]);
+    expect(deals[0].properties.referring_producer_email).toBe("producer@getcertain.ca");
+  });
+
+  it("Other lines stay tasks: default owner, due in 2 business days", async () => {
+    const { fake } = await run(sub([line("OTHER", "Umbrella")]));
     const tasks = fake.of("tasks");
-    expect(tasks).toHaveLength(2);
-    expect(tasks.every((t) => t.properties.hubspot_owner_id === "75464903")).toBe(true);
-    expect(tasks[0].properties.hs_task_subject).toBe("Cross-sell follow-up: ZZTEST - Jane Doe - Home");
-    // Due in 2 business days: Monday -> Wednesday.
+    expect(tasks).toHaveLength(1);
+    expect(tasks[0].properties.hubspot_owner_id).toBe("665570164");
+    expect(tasks[0].properties.hs_task_subject).toBe("Cross-sell follow-up: ZZTEST - Jane Doe - Umbrella");
     expect(tasks[0].properties.hs_timestamp!.slice(0, 10)).toBe("2026-12-16");
     expect(tasks[0].properties.hs_task_body).toContain("producer@getcertain.ca");
   });
 
-  it("Group Benefits routes to Naresh Vyas", async () => {
+  it("a team handoff assigns the chosen producer; someone off the team gets a warning", async () => {
+    const { res, fake } = await run(sub([
+      line("CGL", "Commercial General Liability", { ownerChoice: "assign", assignedProducerEmail: "doug@getcertain.ca" }),
+      line("EANDO", "Errors & Omissions", { ownerChoice: "assign", assignedProducerEmail: "naresh@getcertain.ca" }),
+    ]));
+    const [cgl, eo] = fake.of("deals");
+    expect(cgl.properties.hubspot_owner_id).toBe("1145590906");
+    expect(res.lines[0].warnings).toHaveLength(0);
+    expect(eo.properties.hubspot_owner_id).toBe("1769107851");
+    expect(res.lines[1].warnings[0]).toMatch(/not on the Errors and Omissions team/);
+  });
+
+  it("Group Benefits is a task for Naresh until the Group and Life pipeline is configured", async () => {
     const { fake } = await run(sub([line("GLIF", "Group Benefits")]));
     expect(fake.of("tasks")[0].properties.hubspot_owner_id).toBe("1769107851");
+    expect(fake.of("deals")).toHaveLength(0);
+  });
+
+  it("Group Benefits becomes a deal for Naresh once GLIF_PIPELINE_ID and GLIF_STAGE_ID are set", async () => {
+    process.env.GLIF_PIPELINE_ID = "999";
+    process.env.GLIF_STAGE_ID = "888";
+    try {
+      const { fake } = await run(sub([line("GLIF", "Group Benefits")]));
+      expect(fake.of("tasks")).toHaveLength(0);
+      expect(fake.of("deals")[0].properties).toMatchObject({ pipeline: "999", dealstage: "888", line_of_business: "GLIF", hubspot_owner_id: "1769107851" });
+    } finally {
+      delete process.env.GLIF_PIPELINE_ID;
+      delete process.env.GLIF_STAGE_ID;
+    }
   });
 
   it("3. an existing contact is reused, not duplicated", async () => {
@@ -85,7 +124,7 @@ describe("acceptance (logic level, fake HubSpot)", () => {
   });
 
   it("4. a company is created and associated to the contact and every deal and task", async () => {
-    const { res, fake } = await run(sub([line("CGL", "Commercial General Liability"), line("HOME", "Home")], { clientCompany: "ZZTEST - Acme Ltd" }));
+    const { res, fake } = await run(sub([line("CGL", "Commercial General Liability"), line("OTHER", "Umbrella")], { clientCompany: "ZZTEST - Acme Ltd" }));
     expect(fake.of("companies")).toHaveLength(1);
     const coId = res.company!.id;
     expect(fake.of("contacts")[0].associations.some((a) => a.to.id === coId)).toBe(true);
@@ -101,7 +140,7 @@ describe("acceptance (logic level, fake HubSpot)", () => {
   it("5. an unresolvable assigned email completes the rest with a per-line warning", async () => {
     const { res, fake } = await run(sub([
       line("EANDO", "Errors & Omissions", { ownerChoice: "assign", assignedProducerEmail: "nobody@getcertain.ca" }),
-      line("HOME", "Home"),
+      line("OTHER", "Umbrella"),
     ]));
     expect(res.ok).toBe(true);
     expect(fake.of("deals")[0].properties.hubspot_owner_id).toBeUndefined();
@@ -112,7 +151,7 @@ describe("acceptance (logic level, fake HubSpot)", () => {
 
   it("6. same client and line twice in the window gives one deal and one task, plus duplicate notes", async () => {
     const fake = makeFakeHubspot({ owners: OWNERS });
-    const s = sub([line("EANDO", "Errors & Omissions"), line("HOME", "Home")]);
+    const s = sub([line("EANDO", "Errors & Omissions"), line("OTHER", "Umbrella")]);
     await run(s, fake);
     clearOwnerCache();
     const { res } = await run(s, fake);

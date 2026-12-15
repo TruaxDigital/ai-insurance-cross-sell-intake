@@ -19,6 +19,8 @@ export const lineSchema = z
     quoteRequested: z.boolean().default(false),
     ownerChoice: z.enum(["self", "assign"]).default("self"),
     assignedProducerEmail: z.string().trim().toLowerCase().default(""),
+    /** HubSpot Team the handoff came from. Needed for Other; implied for team lines. */
+    assignedTeam: z.string().trim().max(120).default(""),
     notes: z.string().trim().max(5000).default(""),
   })
   .superRefine((line, ctx) => {
@@ -28,7 +30,7 @@ export const lineSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["assignedProducerEmail"],
-          message: "Enter the producer's email to assign this line",
+          message: "Pick the producer to hand this line to",
         });
       }
     }

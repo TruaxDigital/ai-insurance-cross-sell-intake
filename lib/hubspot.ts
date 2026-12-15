@@ -34,6 +34,16 @@ export interface Owner {
   firstName?: string;
   lastName?: string;
   archived?: boolean;
+  userId?: number;
+  /** HubSpot Teams the owner belongs to (returned by the owners API). */
+  teams?: { id: string; name: string; primary?: boolean }[];
+}
+
+export interface HubSpotTeam {
+  id: string;
+  name: string;
+  userIds: string[];
+  secondaryUserIds?: string[];
 }
 
 export interface HubSpotApi {
@@ -44,6 +54,8 @@ export interface HubSpotApi {
     associations?: Association[],
   ): Promise<CrmRecord>;
   listOwners(): Promise<Owner[]>;
+  /** Needs settings.users.teams.read. Optional: owners already carry their teams. */
+  listTeams?(): Promise<HubSpotTeam[]>;
   getPropertyOptions(objectType: string, name: string): Promise<{ value: string; label: string }[]>;
 }
 
@@ -105,6 +117,10 @@ export const hubspot: HubSpotApi = {
       after = page.paging?.next?.after;
     } while (after);
     return out;
+  },
+  async listTeams() {
+    const page = await call<{ results: HubSpotTeam[] }>(`/settings/v3/users/teams`);
+    return page.results;
   },
   async getPropertyOptions(objectType, name) {
     const p = await call<{ options: { value: string; label: string; hidden?: boolean }[] }>(

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/lib/auth";
-import { defaultTaskOwnerName } from "@/lib/owners";
+import { glifRoute } from "@/lib/submit";
+import { namedOwner } from "@/lib/owners";
 import { IntakeForm } from "@/components/IntakeForm";
 
 export const dynamic = "force-dynamic";
@@ -26,17 +27,18 @@ export default async function Home() {
       <div className="hero">
         <div className="hero-inner">
           <h1>Log every line. Catch every <em>X-date</em>.</h1>
-          <p>One pass per client. Commercial lines become deals, the rest become follow-up tasks, and the whole picture lands on the contact in HubSpot.</p>
+          <p>One pass per client. Commercial and personal lines become deals for the right team, and the whole picture lands on the contact in HubSpot.</p>
         </div>
       </div>
       <main>
         <IntakeForm
           producerEmail={email}
-          taskOwnerNames={{
-            HOME_AUTO: defaultTaskOwnerName("HOME_AUTO"),
-            GLIF: defaultTaskOwnerName("GLIF"),
-            OTHER: defaultTaskOwnerName("OTHER"),
+          ownerNames={{
+            PERSONAL: namedOwner("PERSONAL"),
+            GLIF: namedOwner("GLIF"),
+            OTHER: namedOwner("OTHER"),
           }}
+          glifIsDeal={!!glifRoute()}
         />
       </main>
     </>

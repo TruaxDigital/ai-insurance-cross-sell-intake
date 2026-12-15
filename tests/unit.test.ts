@@ -43,9 +43,12 @@ describe("validation", () => {
 });
 
 describe("LOB config", () => {
-  it("has the seven required rows, three deal-eligible", () => {
+  it("has the seven required rows; commercial and personal lines are deals", () => {
     expect(LOB_DEFS.map((d) => d.key)).toEqual(["EANDO", "CGL", "C_AU", "HOME", "AUTO", "GLIF", "OTHER"]);
-    expect(LOB_DEFS.filter((d) => d.dealEligible).map((d) => d.key)).toEqual(["EANDO", "CGL", "C_AU"]);
+    expect(LOB_DEFS.filter((d) => d.dealEligible).map((d) => d.key)).toEqual(["EANDO", "CGL", "C_AU", "HOME", "AUTO"]);
+    expect(LOB_DEFS.filter((d) => d.team).map((d) => d.team)).toEqual([
+      "LOB - Errors and Omissions", "LOB - General Liability", "LOB - Commercial Auto",
+    ]);
   });
 });
 

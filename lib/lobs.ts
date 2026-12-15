@@ -1,12 +1,15 @@
 // Line-of-business definitions shared by the front end and the API.
-// To move a personal line to real deals later (Phase 3), flip dealEligible
-// and give it a dealRoute. No other code change is needed.
+// Routing: commercial lines are deals owned by the producer or a team member,
+// personal lines are deals for the personal lines lead, Group and Life goes to
+// the group benefits lead. Team names live in lib/roster.ts.
 
 export type LobKey = "EANDO" | "CGL" | "C_AU" | "HOME" | "AUTO" | "GLIF" | "OTHER";
 
 export interface DealRoute {
   pipeline: string;
   dealstage: string;
+  /** Closed stages in this pipeline, left out of the dedupe search. */
+  closedStages: string[];
 }
 
 export interface LobDef {
@@ -19,15 +22,27 @@ export interface LobDef {
   /** Internal value of the HubSpot deal property line_of_business. Verified 2026-12-14. */
   hubspotLob: string | null;
   /** Default task owner, by HubSpot owner name, for task-routed lines. */
-  defaultTaskOwner?: "HOME_AUTO" | "GLIF" | "OTHER";
+  defaultTaskOwner?: "OTHER";
+  /** Lines that always go to one specialist, whoever logs them. */
+  fixedOwner?: "PERSONAL" | "GLIF";
+  /** HubSpot Team (see lib/roster.ts) whose producers can take a handoff. */
+  team?: string;
   dealRoute?: DealRoute;
 }
 
 /** AI - Commercial New Business Pipeline / New Inquiry. Verified 2026-12-14. */
-export const COMMERCIAL_ROUTE: DealRoute = { pipeline: "862371082", dealstage: "1288761182" };
+export const COMMERCIAL_ROUTE: DealRoute = {
+  pipeline: "862371082",
+  dealstage: "1288761182",
+  closedStages: ["1288761190", "1288761186"],
+};
 
-/** Open-stage filter for dedupe: closed stages in the commercial pipeline. */
-export const COMMERCIAL_CLOSED_STAGES = ["1288761190", "1288761186"];
+/** AI - Personal New Business Pipeline / Cross-Sell Opportunity. Verified 2026-12-15. */
+export const PERSONAL_ROUTE: DealRoute = {
+  pipeline: "915489373",
+  dealstage: "1395821479",
+  closedStages: ["1392987961", "1392987962"],
+};
 
 export const LOB_DEFS: LobDef[] = [
   {
@@ -36,6 +51,7 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "Do you carry E&O on your business? Who's it with, and when does it renew?",
     hubspotLob: "EANDO",
+    team: "LOB - Errors and Omissions",
     dealRoute: COMMERCIAL_ROUTE,
   },
   {
@@ -44,6 +60,7 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "What's your CGL limit, who's it with, and roughly when does it come up for renewal?",
     hubspotLob: "CGL",
+    team: "LOB - General Liability",
     dealRoute: COMMERCIAL_ROUTE,
   },
   {
@@ -52,34 +69,38 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "How many units on the fleet policy, who's it with, and when's the renewal?",
     hubspotLob: "C/AU",
+    team: "LOB - Commercial Auto",
     dealRoute: COMMERCIAL_ROUTE,
   },
   {
     key: "HOME",
     label: "Home",
-    dealEligible: false,
-    flag: "Routes as a task, not a deal",
+    dealEligible: true,
+    flag: "Personal pipeline, Cross-Sell Opportunity",
     ask: "Do you own your home? Who's it insured with right now?",
     hubspotLob: "HOME",
-    defaultTaskOwner: "HOME_AUTO",
+    fixedOwner: "PERSONAL",
+    dealRoute: PERSONAL_ROUTE,
   },
   {
     key: "AUTO",
     label: "Personal Auto",
-    dealEligible: false,
-    flag: "Routes as a task, not a deal",
+    dealEligible: true,
+    flag: "Personal pipeline, Cross-Sell Opportunity",
     ask: "What's on your personal auto policy, and when does it renew?",
     hubspotLob: "AUTO",
-    defaultTaskOwner: "HOME_AUTO",
+    fixedOwner: "PERSONAL",
+    dealRoute: PERSONAL_ROUTE,
   },
   {
     key: "GLIF",
     label: "Group Benefits",
+    // A deal once GLIF_PIPELINE_ID and GLIF_STAGE_ID are set on the server, a task until then.
     dealEligible: false,
-    flag: "Routes as a task, not a deal",
+    flag: "Group and Life, goes to the group benefits lead",
     ask: "Do you offer group benefits to your team? Who runs that plan?",
     hubspotLob: "GLIF",
-    defaultTaskOwner: "GLIF",
+    fixedOwner: "GLIF",
   },
   {
     key: "OTHER",
