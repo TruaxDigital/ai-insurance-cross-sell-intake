@@ -2,7 +2,17 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { BrokerBuddy } from "../BrokerBuddy";
 
-type Turn = { role: "user" | "assistant"; text: string; error?: boolean };
+type Card = {
+  token: string;
+  title: string;
+  recordName: string;
+  link: string;
+  lines: { label: string; from: string; to: string }[];
+  note?: string;
+  status?: "pending" | "saving" | "done" | "failed" | "cancelled";
+  message?: string;
+};
+type Turn = { role: "user" | "assistant"; text: string; error?: boolean; cards?: Card[] };
 type Allowance = { used: number; limit: number; deepUsed: number; deepLimit: number };
 
 const STORE = "buddy-chat-v1";
@@ -59,6 +69,39 @@ function Markdown({ text }: { text: string }) {
   );
 }
 
+function ChangeCard({ card, onConfirm, onCancel }: { card: Card; onConfirm: () => void; onCancel: () => void }) {
+  const status = card.status ?? "pending";
+  return (
+    <div className="change" data-status={status} role="group" aria-label={`${card.title}: ${card.recordName}`}>
+      <p className="change-title">
+        {card.title}: <a href={card.link} target="_blank" rel="noreferrer">{card.recordName}</a>
+      </p>
+      {card.lines.length > 0 && (
+        <ul className="change-lines">
+          {card.lines.map((l) => (
+            <li key={l.label}>
+              <span className="change-label">{l.label}</span> <span className="change-from">{l.from}</span> to <strong>{l.to}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+      {card.note && <p className="change-note">{card.note}</p>}
+      {status === "pending" || status === "saving" ? (
+        <div className="change-actions">
+          <button type="button" className="btn btn-primary btn-small" onClick={onConfirm} aria-disabled={status === "saving"}>
+            {status === "saving" ? "Saving to HubSpot" : card.note && !card.lines.length ? "Save note" : "Confirm update"}
+          </button>
+          <button type="button" className="btn-quiet" onClick={onCancel} disabled={status === "saving"}>Cancel</button>
+        </div>
+      ) : (
+        <p className={`change-result ${status}`} role="status">
+          {status === "done" ? card.message ?? "Saved in HubSpot." : status === "cancelled" ? "Cancelled. Nothing changed." : card.message}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function BuddyChat({ firstName }: { firstName: string | null }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
@@ -101,13 +144,37 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
       const body = await res.json().catch(() => ({}));
       if (body.allowance) setAllowance(body.allowance);
       if (!res.ok) throw new Error(body.error || "Buddy couldn't answer. Try again.");
-      setTurns((t) => [...t, { role: "assistant", text: body.reply }]);
+      const cards: Card[] = (body.proposals ?? []).map((c: Card) => ({ ...c, status: "pending" }));
+      setTurns((t) => [...t, { role: "assistant", text: body.reply, cards: cards.length ? cards : undefined }]);
     } catch (e) {
       setTurns((t) => [...t, { role: "assistant", text: e instanceof Error ? e.message : "Buddy couldn't answer.", error: true }]);
     } finally {
       sending.current = false;
       setBusy(false);
       inputRef.current?.focus();
+    }
+  }
+
+  const confirming = useRef(new Set<string>());
+  function setCard(token: string, patch: Partial<Card>) {
+    setTurns((ts) => ts.map((t) => (t.cards?.some((c) => c.token === token) ? { ...t, cards: t.cards.map((c) => (c.token === token ? { ...c, ...patch } : c)) } : t)));
+  }
+  async function confirm(card: Card) {
+    if (confirming.current.has(card.token)) return;
+    confirming.current.add(card.token);
+    setCard(card.token, { status: "saving" });
+    try {
+      const res = await fetch("/api/buddy/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: card.token }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.ok) throw new Error(body.error || "HubSpot didn't take the change.");
+      setCard(card.token, {
+        status: "done",
+        message: body.noteLogged ? "Saved in HubSpot, with a note on the record." : "Saved in HubSpot. The log note didn't save, so add one by hand.",
+      });
+    } catch (e) {
+      setCard(card.token, { status: "failed", message: e instanceof Error ? e.message : "HubSpot didn't take the change." });
+    } finally {
+      confirming.current.delete(card.token);
     }
   }
 
@@ -125,7 +192,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
         {turns.length === 0 && (
           <div className="chat-empty">
             <BrokerBuddy size={96} animated />
-            <p className="chat-hello">Hi{firstName ? ` ${firstName}` : ""}. Ask me about your plan, your deals or a client. I only read your own HubSpot records.</p>
+            <p className="chat-hello">Hi{firstName ? ` ${firstName}` : ""}. Ask me about your plan, your deals or a client. I work only with your own HubSpot records, and I change nothing until you confirm.</p>
             <div className="starters">
               {STARTERS.map((s) => (
                 <button key={s} type="button" className="starter" onClick={() => send(s)}>{s}</button>
@@ -139,6 +206,9 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
             <div className="bubble">
               <span className="sr-only">{t.role === "user" ? "You said" : "Buddy said"}</span>
               {t.role === "assistant" && !t.error ? <Markdown text={t.text} /> : <p>{t.text}</p>}
+              {t.cards?.map((c) => (
+                <ChangeCard key={c.token} card={c} onConfirm={() => confirm(c)} onCancel={() => setCard(c.token, { status: "cancelled" })} />
+              ))}
             </div>
           </div>
         ))}
@@ -187,7 +257,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
           </div>
         </div>
         <p className="help">
-          {left != null ? `${left} messages left today. ` : ""}Buddy reads HubSpot and can make mistakes. Check the record before you act. Chats aren&apos;t saved.
+          {left != null ? `${left} messages left today. ` : ""}Buddy can make mistakes. Changes save to HubSpot only when you press Confirm. Chats aren&apos;t saved.
         </p>
       </form>
     </section>

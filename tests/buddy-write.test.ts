@@ -1,0 +1,147 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CrmRecord, HubSpotApi } from "@/lib/hubspot";
+
+const queue: any[] = [];
+vi.mock("@anthropic-ai/sdk", () => ({
+  default: class {
+    beta = { messages: { create: async () => queue.shift() } };
+  },
+}));
+vi.mock("@/lib/book/service", () => ({ getScorecard: async () => null, getTodayList: async () => ({ dates: [], stale: [], untouched: [] }) }));
+
+const P = await import("@/lib/buddy/proposals");
+const { chat } = await import("@/lib/buddy/chat");
+
+function fake() {
+  const records: Record<string, CrmRecord[]> = {
+    deals: [
+      { id: "10", properties: { dealname: "ZZTEST - Acme - CGL", dealstage: "s1", pipeline: "p1", x_date: "2027-03-01", expiry_date: null, hubspot_owner_id: "111" } },
+      { id: "20", properties: { dealname: "Not mine", dealstage: "s1", pipeline: "p1", hubspot_owner_id: "999" } },
+    ],
+    contacts: [{ id: "1", properties: { firstname: "Zz", lastname: "Test", hs_lead_status: "NEW", hubspot_owner_id: "111" } }],
+  };
+  const updates: any[] = [];
+  const created: any[] = [];
+  const api: HubSpotApi = {
+    async search(type, body: any) {
+      const rows = (records[type] ?? []).filter((r) =>
+        body.filterGroups[0].filters.every((f: any) => (f.propertyName === "hs_object_id" ? r.id : r.properties[f.propertyName]) === f.value),
+      );
+      return { total: rows.length, results: rows };
+    },
+    async create(type, properties, associations) {
+      created.push({ type, properties, associations });
+      return { id: "n" + created.length, properties };
+    },
+    async update(type, id, properties) {
+      updates.push({ type, id, properties });
+      const r = records[type].find((x) => x.id === id)!;
+      Object.assign(r.properties, properties);
+      return r;
+    },
+    async pipelineStages() {
+      return [
+        { id: "s1", label: "\u{1F7E3} New Inquiry" },
+        { id: "s2", label: "\u{1F7E3} Quote Generated" },
+        { id: "s3", label: "\u{1F534} Closed Lost" },
+      ];
+    },
+    async listOwners() { return []; },
+    async getPropertyOptions() {
+      return [{ value: "NEW", label: "New" }, { value: "ATTEMPTED_TO_CONTACT", label: "Attempted to Contact" }];
+    },
+  };
+  return { api, updates, created, records };
+}
+
+const now = new Date(Date.UTC(2027, 0, 10, 15));
+const ctx = (api: HubSpotApi) => ({ email: "pat@getcertain.ca", ownerId: "111", api, now });
+
+beforeEach(() => {
+  process.env.NEXTAUTH_SECRET = "test-secret";
+  process.env.ANTHROPIC_API_KEY = "test";
+  queue.length = 0;
+});
+
+describe("proposal tokens", () => {
+  it("round-trips, and refuses tampering, other users and expiry", async () => {
+    const { api } = fake();
+    const p = await P.proposeLeadStatus(ctx(api), { contact_id: "1", lead_status: "Attempted to Contact" });
+    const t = P.signProposal(p);
+    expect(P.verifyProposal(t, "PAT@getcertain.ca", now.getTime()).set).toEqual({ hs_lead_status: "ATTEMPTED_TO_CONTACT" });
+    const [body, sig] = t.split(".");
+    const forged = Buffer.from(JSON.stringify({ ...p, ownerId: "999" })).toString("base64url");
+    expect(() => P.verifyProposal(`${forged}.${sig}`, "pat@getcertain.ca", now.getTime())).toThrow(/not valid/);
+    expect(() => P.verifyProposal(t, "sam@getcertain.ca", now.getTime())).toThrow(/someone else/);
+    expect(() => P.verifyProposal(t, "pat@getcertain.ca", now.getTime() + 31 * 60_000)).toThrow(/expired/);
+    expect(body.length).toBeGreaterThan(10);
+  });
+});
+
+describe("proposals", () => {
+  it("resolves a stage by name in the deal's pipeline and strips emoji", async () => {
+    const { api, updates } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "quote generated", x_date: "2027-04-01", expiry_date: null });
+    expect(p.set).toEqual({ dealstage: "s2", x_date: "2027-04-01" });
+    expect(p.lines).toEqual([
+      { label: "Stage", from: "New Inquiry", to: "Quote Generated" },
+      { label: "X-date", from: "2027-03-01", to: "2027-04-01" },
+    ]);
+    expect(updates).toHaveLength(0); // proposing never writes
+  });
+
+  it("refuses another producer's deal, unknown stages, bad dates and no-op changes", async () => {
+    const { api } = fake();
+    await expect(P.proposeDealUpdate(ctx(api), { deal_id: "20", stage: "Closed Lost", x_date: null, expiry_date: null })).rejects.toThrow(/isn't one of yours/);
+    await expect(P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Bound", x_date: null, expiry_date: null })).rejects.toThrow(/Stages: New Inquiry, Quote Generated, Closed Lost/);
+    await expect(P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: null, x_date: "2027-02-30", expiry_date: null })).rejects.toThrow(/real date/);
+    await expect(P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "New Inquiry", x_date: null, expiry_date: null })).rejects.toThrow(/Nothing would change/);
+  });
+
+  it("applies a confirmed change and logs a note on the record", async () => {
+    const { api, updates, created } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: null, expiry_date: null });
+    const out = await P.applyProposal(p, "Pat Producer", api, now);
+    expect(updates).toEqual([{ type: "deals", id: "10", properties: { dealstage: "s3" } }]);
+    expect(created[0].type).toBe("notes");
+    expect(created[0].properties.hs_note_body).toContain("Updated through Broker Buddy by Pat Producer");
+    expect(created[0].properties.hs_note_body).toContain("Stage: New Inquiry to Closed Lost");
+    expect(created[0].properties.hubspot_owner_id).toBe("111");
+    expect(created[0].associations[0].to.id).toBe("10");
+    expect(created[0].associations[0].types[0].associationTypeId).toBe(214);
+    expect(out.noteLogged).toBe(true);
+  });
+
+  it("refuses to apply when the record changed since the proposal", async () => {
+    const { api, updates, records } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: null, expiry_date: null });
+    records.deals[0].properties.dealstage = "s2";
+    await expect(P.applyProposal(p, "Pat", api, now)).rejects.toThrow(/changed since/);
+    expect(updates).toHaveLength(0);
+  });
+
+  it("a confirmed note is saved with HTML escaped", async () => {
+    const { api, created, updates } = fake();
+    const p = await P.proposeNote(ctx(api), { record_type: "contact", record_id: "1", text: "Spoke <b>today</b>.\nWants a quote." });
+    await P.applyProposal(p, "Pat", api, now);
+    expect(updates).toHaveLength(0);
+    expect(created[0].properties.hs_note_body).toContain("Spoke &lt;b&gt;today&lt;/b&gt;.<br>Wants a quote.");
+    expect(created[0].associations[0].types[0].associationTypeId).toBe(202);
+  });
+});
+
+describe("chat returns proposals, never writes", () => {
+  it("turns a propose tool call into a confirm card", async () => {
+    const { api, updates, created } = fake();
+    queue.push(
+      { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "propose_lead_status", input: { contact_id: "1", lead_status: "Attempted to Contact" } }], usage: { input_tokens: 1, output_tokens: 1 } },
+      { stop_reason: "end_turn", content: [{ type: "text", text: "Ready to confirm below." }], usage: { input_tokens: 1, output_tokens: 1 } },
+    );
+    const res = await chat({ email: "pat@getcertain.ca", ownerId: "111", ownerName: "Pat", api, now }, [], "Mark Zz as attempted", false);
+    expect(res.proposals).toHaveLength(1);
+    expect(res.proposals[0].lines[0]).toEqual({ label: "Lead status", from: "New", to: "Attempted to Contact" });
+    expect(res.proposals[0].token).toContain(".");
+    expect(updates).toHaveLength(0);
+    expect(created).toHaveLength(0);
+  });
+});

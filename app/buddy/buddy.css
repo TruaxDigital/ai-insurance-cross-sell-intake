@@ -33,3 +33,19 @@
   .chat { height: calc(100dvh - 150px); }
 }
 .chat-buttons .btn-quiet { white-space: nowrap; }
+
+/* Change cards: nothing saves until Confirm. */
+.change { margin-top: 10px; background: var(--white); border: 1px solid var(--navy-300); border-radius: var(--r-input); padding: 12px 14px; display: grid; gap: 8px; }
+.change[data-status="done"] { border-color: var(--success); }
+.change[data-status="failed"] { border-color: var(--rose-700); }
+.change[data-status="cancelled"] { border-color: var(--grey-300); opacity: 0.8; }
+.change-title { margin: 0; font-weight: 700; color: var(--miller-darkest); }
+.change-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; font-size: 14px; }
+.change-label { font-weight: 500; color: var(--grey-900); }
+.change-from { color: var(--grey-700); text-decoration: line-through; }
+.change-note { margin: 0; font-size: 14px; white-space: pre-wrap; background: var(--canvas); border-radius: var(--r-input); padding: 8px 10px; }
+.change-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.change-result { margin: 0; font-size: 14px; }
+.change-result.done { color: var(--success-text); }
+.change-result.failed { color: var(--error-text); }
+.change-result.cancelled { color: var(--grey-700); }

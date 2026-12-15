@@ -64,7 +64,7 @@ export async function POST(req: Request) {
     const now = new Date();
     const result = await chat({ email, ownerId: owner.id, ownerName: owner.name, api: hubspot, now }, history, message, deep);
     await addTokens(email, result.usage.input, result.usage.output, now).catch(() => undefined);
-    return NextResponse.json({ reply: result.reply, model: result.model, toolsUsed: result.toolsUsed, allowance });
+    return NextResponse.json({ reply: result.reply, proposals: result.proposals, model: result.model, toolsUsed: result.toolsUsed, allowance });
   } catch (e) {
     const msg = e instanceof BuddyError ? e.message : `Buddy hit a problem: ${describeError(e)}`;
     return NextResponse.json({ error: msg, allowance }, { status: 502 });

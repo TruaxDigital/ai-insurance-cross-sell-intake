@@ -57,6 +57,10 @@ export interface HubSpotApi {
   /** Needs settings.users.teams.read. Optional: owners already carry their teams. */
   listTeams?(): Promise<HubSpotTeam[]>;
   getPropertyOptions(objectType: string, name: string): Promise<{ value: string; label: string }[]>;
+  /** Broker Buddy confirmed updates only. Patches the given properties on one record. */
+  update?(objectType: string, id: string, properties: Record<string, string>): Promise<CrmRecord>;
+  /** Stages of one deal pipeline, in board order. */
+  pipelineStages?(pipelineId: string): Promise<{ id: string; label: string; metadata?: Record<string, string> }[]>;
 }
 
 function token(): string {
@@ -121,6 +125,18 @@ export const hubspot: HubSpotApi = {
   async listTeams() {
     const page = await call<{ results: HubSpotTeam[] }>(`/settings/v3/users/teams`);
     return page.results;
+  },
+  update(objectType, id, properties) {
+    return call(`/crm/v3/objects/${objectType}/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ properties }),
+    });
+  },
+  async pipelineStages(pipelineId) {
+    const p = await call<{ stages: { id: string; label: string; displayOrder: number; archived?: boolean; metadata?: Record<string, string> }[] }>(
+      `/crm/v3/pipelines/deals/${encodeURIComponent(pipelineId)}`,
+    );
+    return p.stages.filter((s) => !s.archived).sort((a, b) => a.displayOrder - b.displayOrder).map(({ id, label, metadata }) => ({ id, label, metadata }));
   },
   async getPropertyOptions(objectType, name) {
     const p = await call<{ options: { value: string; label: string; hidden?: boolean }[] }>(
