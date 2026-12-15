@@ -1,0 +1,5 @@
+# Source documents. Never edit; propose changes in chat.
+SPEC.md
+DECISIONS.md
+public/logo-black.svg
+public/logo-white.svg
