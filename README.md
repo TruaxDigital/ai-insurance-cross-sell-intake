@@ -77,6 +77,25 @@ Vercel project > Storage > Create > Neon (Postgres). Connect it to this project.
 
 Optional: `DEDUPE_WINDOW_DAYS`, `OWNER_PERSONAL_LINES`, `OWNER_GROUP_LIFE`, `TASK_OWNER_OTHER` (owner full names), `GLIF_PIPELINE_ID`, `GLIF_STAGE_ID`, `GLIF_CLOSED_STAGES` (comma separated), `FALLBACK_OWNER_EMAIL` (blank = leave unowned).
 
+### 6. My Book (scorecard and Today list)
+| Key | Value |
+|---|---|
+| BOOK_ADMIN_EMAILS | Comma-separated staff who load targets and can view every producer's book (Roberta, Don, Aaron) |
+| CRON_SECRET | Any long random string (Sensitive). Vercel Cron sends it to `/api/book/sync` |
+| STALE_DEAL_DAYS | Optional, default 30 |
+| LEAD_RESPONSE_HOURS | Optional, default 24 |
+
+`vercel.json` runs `/api/book/sync` daily at 09:00 UTC (4 AM Toronto). It rebuilds the cache for every producer with a targets row. Pages also rebuild a cache older than 26 hours, and the Refresh button rebuilds on demand (once per 5 minutes).
+
+Targets: an admin opens `/book/targets` and uploads a CSV, one row per producer per month:
+
+```
+owner_email,month,gwp,new_business,new_policies,leads
+producer@getcertain.ca,2027-01,152000,25000,2,8
+```
+
+Plan figures live only in Neon (`book_targets`). Never commit them.
+
 ## Acceptance tests (live, ZZTEST only)
 Use client names starting "ZZTEST - " and a disposable email. After the run, delete the ZZTEST contact, company, deals, tasks and notes in HubSpot.
 
@@ -96,5 +115,6 @@ Use client names starting "ZZTEST - " and a disposable email. After the run, del
 `npm test` covers 1 to 8 at the logic level against a fake HubSpot.
 
 ## Phasing
+- My Book (broker assistant Phase A) shipped 2026-12-15: `/book` scorecard and Today list, `/book/targets` for admins. Read-only, no AI.
 - Phase 2: `submissions` table already records X-dates, deals and tasks per producer for a report. Add a HubSpot workflow for outreach about 60 days before each X-date, plus a midyear check-in.
 - Phase 3 (personal lines as deals) shipped 2026-12-15.
