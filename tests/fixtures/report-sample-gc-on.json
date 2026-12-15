@@ -1,0 +1,112 @@
+{
+  "headline": "Rules, costs and claim trends for Ontario general contractors",
+  "summary": "Ontario contractors start 2026 with new payment and holdback rules, higher material costs from tariffs, and another year of costly weather. Each one shifts where your insurance has to respond. Here is what changed and what to check.",
+  "issues": [
+    {
+      "title": "Construction Act changes are now in force",
+      "detail": "Amendments took effect January 1, 2026. An invoice is now deemed proper unless the owner flags a deficiency in writing within seven days, annual release of basic holdback is mandatory after each contract anniversary, and you can give notice of adjudication up to 90 days after completion.",
+      "whyItMatters": "Faster payment cycles and more adjudications put your contract paperwork, bonding capacity and professional exposure under a brighter light.",
+      "sourceIds": [3]
+    },
+    {
+      "title": "Tariffs raise steel, aluminum and lumber costs",
+      "detail": "Canada's counter-tariffs on many U.S. steel and aluminum products, including structural components, pipe and fasteners, rose from 25% to 50% effective September 8, 2026. Tariffs of 25% to 50% also remain on lumber and wood products such as plywood and LVL.",
+      "whyItMatters": "Replacement costs on jobs in progress climb, so builders risk limits and equipment values set last year may now fall short.",
+      "sourceIds": [4]
+    },
+    {
+      "title": "Severe weather keeps driving losses",
+      "detail": "Insured severe weather damage in Canada passed $2.4 billion in 2025, the tenth costliest year on record. That included the late-March ice storm in Ontario.",
+      "whyItMatters": "Open structures, stored materials and site equipment are exposed to wind, ice and water until the building is closed in.",
+      "sourceIds": [2]
+    },
+    {
+      "title": "WSIB rates dip, but payroll still counts",
+      "detail": "The WSIB average premium rate for 2026 is $1.23 per $100 of insurable payroll, down from $1.25 in 2025. Your own rate still depends on your class and claims history.",
+      "whyItMatters": "WSIB covers your workers. It does not cover claims from subcontractor workers, the public or the owner, which fall to your liability policy.",
+      "sourceIds": [1]
+    },
+    {
+      "title": "Payment fraud targets busy contractors",
+      "detail": "Contractors move large payments to many suppliers and subtrades, which makes them a common target for fake change-of-banking emails. A single redirected progress payment can wipe out the margin on a job.",
+      "whyItMatters": "Most liability and property policies exclude money sent by mistake. Only cyber or crime coverage built for social engineering responds.",
+      "sourceIds": []
+    }
+  ],
+  "overlookedCoverages": [
+    {
+      "coverage": "Tools and equipment floater",
+      "commonAssumption": "My general liability policy covers my tools and rented equipment.",
+      "reality": "CGL covers damage you cause to others. Theft of your own tools or a rented lift needs a separate floater, and rental contracts often require one."
+    },
+    {
+      "coverage": "Builders risk with correct values",
+      "commonAssumption": "The owner's policy covers the project while we build.",
+      "reality": "Many contracts put builders risk on the contractor. If limits were set before material prices rose, a total loss can leave a gap you pay."
+    },
+    {
+      "coverage": "Contractors pollution liability",
+      "commonAssumption": "Pollution claims only happen to big industrial sites.",
+      "reality": "A fuel spill, mould after a water leak, or disturbed asbestos can trigger a claim, and standard CGL policies limit pollution coverage."
+    },
+    {
+      "coverage": "Social engineering fraud",
+      "commonAssumption": "If we are tricked into paying a fake invoice, our insurance will cover it.",
+      "reality": "Most policies treat a payment you approved as voluntary. Only a cyber or crime policy with a social engineering extension responds."
+    },
+    {
+      "coverage": "Wrap-up or project-specific liability",
+      "commonAssumption": "Our annual CGL limit is enough for every project.",
+      "reality": "Large projects can use up an annual aggregate fast. A project policy keeps one job's claims from eating the limit you need on the next."
+    }
+  ],
+  "claimExamples": [
+    {
+      "title": "Scratched windows lead to $2.5 million claim",
+      "kind": "reported",
+      "whatHappened": "A window cleaning subcontractor used the wrong tools on a new Edmonton office tower and scratched the windows. The owner and general contractor claimed under the project's builders risk policy, and the insurer denied it under the faulty workmanship exclusion.",
+      "cost": "About $2.5 million to replace the windows. The Supreme Court of Canada ruled in 2016 that the replacement was covered.",
+      "coverageThatResponds": "Builders risk. The case shows why the wording of the faulty workmanship exclusion matters to every contractor.",
+      "sourceIds": [5]
+    },
+    {
+      "title": "Ice storm damage to an open structure",
+      "kind": "illustrative",
+      "whatHappened": "An overnight ice storm collapses temporary hoarding and soaks framing and insulation that had not yet been closed in. Work stops while damaged materials are removed and reordered.",
+      "cost": "Costs vary with the size of the loss.",
+      "coverageThatResponds": "Builders risk for the materials and work, plus soft costs or delay coverage if the policy includes it. Without delay coverage, extra interest and site costs come out of your pocket.",
+      "sourceIds": []
+    },
+    {
+      "title": "A redirected progress payment",
+      "kind": "illustrative",
+      "whatHappened": "Your accounts payable team receives an email that looks like it came from a long-time supplier, asking to update banking details. The next payment goes to the fraudster's account.",
+      "cost": "Costs vary with the size of the loss.",
+      "coverageThatResponds": "Cyber or crime insurance with social engineering coverage. Without it, the loss usually is not covered.",
+      "sourceIds": []
+    }
+  ],
+  "recommendedCoverages": [
+    { "coverage": "Commercial general liability (CGL)", "priority": "core", "reason": "Covers injury and property damage claims from owners, the public and other trades on site." },
+    { "coverage": "Builders risk", "priority": "core", "reason": "Covers the project itself and materials on site through construction, often a contract requirement." },
+    { "coverage": "Surety bonds (bid, performance, labour and material)", "priority": "core", "reason": "Public and many private owners require bonds, and capacity affects which jobs you can bid." },
+    { "coverage": "Tools and equipment floater", "priority": "recommended", "reason": "Pays to replace owned and rented equipment after theft or damage." },
+    { "coverage": "Commercial auto and fleet", "priority": "recommended", "reason": "Covers the trucks and trailers that move crews and materials between sites." },
+    { "coverage": "Cyber and crime with social engineering", "priority": "recommended", "reason": "Responds to payment fraud and data breaches that liability policies exclude." },
+    { "coverage": "Contractors pollution liability", "priority": "consider", "reason": "Fills the pollution gap in standard CGL for spills, mould and hazardous materials." },
+    { "coverage": "Umbrella liability", "priority": "consider", "reason": "Adds limits above CGL and auto when contracts call for higher totals." }
+  ],
+  "conversationStarters": [
+    "Do my builders risk limits reflect what materials cost today?",
+    "Which of my contracts require me to carry builders risk, wrap-up or pollution coverage?",
+    "If we paid a fake invoice tomorrow, which policy would respond?",
+    "How much bonding capacity do I have, and what would raise it?"
+  ],
+  "sources": [
+    { "id": 1, "title": "WSIB reduces average premium rate for Ontario businesses", "publisher": "Workplace Safety and Insurance Board", "url": "https://www.wsib.ca/en/news-release/wsib-reduces-average-premium-rate-ontario-businesses", "published": "September 26, 2025" },
+    { "id": 2, "title": "Severe weather-related insured losses in Canada exceed $2.4 billion in 2025", "publisher": "Insurance Bureau of Canada", "url": "https://www.ibc.ca/news-insights/news/severe-weather-related-insured-losses-in-canada-exceed-2-4-billion-in-2025", "published": "January 20, 2026" },
+    { "id": 3, "title": "Ontario Construction Act amendments now in effect", "publisher": "Osler, Hoskin and Harcourt LLP", "url": "https://www.osler.com/en/insights/blogs/construction/ontario-construction-act-amendments-now-in-effect/", "published": "March 2, 2026" },
+    { "id": 4, "title": "Tariff Members Bulletin, September 2026", "publisher": "Canadian Construction Association", "url": "https://www.cca-acc.com/wp-content/uploads/2026/08/Tariff-Members-Bulletin-Sep-2026-EN-final.pdf", "published": "n.d." },
+    { "id": 5, "title": "Construction and Insurance Bulletin: Ledcor Construction Ltd. v. Northbridge Indemnity Insurance Co.", "publisher": "Fasken", "url": "https://www.fasken.com/en/knowledge/2016/09/constructionandinsurancebulletin-20160922", "published": "September 22, 2016" }
+  ]
+}

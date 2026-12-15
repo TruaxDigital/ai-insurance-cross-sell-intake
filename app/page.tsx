@@ -17,6 +17,7 @@ export default async function Home() {
           {/* Real 2026 white lockup from the brand folder. Never redraw the logo. */}
           <img src="/logo-white.svg" alt="Ai Insurance Organization" width={123} height={40} />
           <div className="who">
+            <a href="/report">Industry report</a>
             <span>{email}</span>
             <a href="/api/auth/signout">Sign out</a>
           </div>
