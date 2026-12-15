@@ -20,7 +20,15 @@ interface RowState {
   quoteRequested: boolean;
   ownerChoice: "self" | "assign";
   assignedProducerEmail: string;
+  assignedTeam: string;
   notes: string;
+}
+
+interface TeamOption {
+  name: string;
+  label: string;
+  source: "hubspot" | "roster";
+  members: { email: string; name: string }[];
 }
 
 interface Draft {
@@ -32,7 +40,7 @@ interface Draft {
 
 const blankRow = (): RowState => ({
   on: false, otherLabel: "", carrier: "", premium: "", dateMode: "month", exactDate: "", renewalMonth: "",
-  satisfaction: "", quoteRequested: false, ownerChoice: "self", assignedProducerEmail: "", notes: "",
+  satisfaction: "", quoteRequested: false, ownerChoice: "self", assignedProducerEmail: "", assignedTeam: "", notes: "",
 });
 
 const blankDraft = (): Draft => ({
@@ -44,10 +52,13 @@ const DRAFT_KEY = "aio-cross-sell-draft-v1";
 
 export interface IntakeFormProps {
   producerEmail: string;
-  taskOwnerNames: Record<"HOME_AUTO" | "GLIF" | "OTHER", string>;
+  ownerNames: Record<"PERSONAL" | "GLIF" | "OTHER", string>;
+  /** True once the Group and Life pipeline is configured on the server. */
+  glifIsDeal: boolean;
 }
 
-export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
+export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeFormProps) {
+  const isDeal = useCallback((d: LobDef) => d.dealEligible || (d.key === "GLIF" && glifIsDeal), [glifIsDeal]);
   const [draft, setDraft] = useState<Draft>(blankDraft);
   const [loaded, setLoaded] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -56,6 +67,7 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
   const [result, setResult] = useState<SubmitResponse | null>(null);
   const [netError, setNetError] = useState<string | null>(null);
   const [carriers, setCarriers] = useState<string[]>([]);
+  const [teams, setTeams] = useState<TeamOption[] | null>(null);
   const [copyMsg, setCopyMsg] = useState<{ text: string; failed?: boolean } | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -80,6 +92,7 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
 
   useEffect(() => {
     fetch("/api/carriers").then((r) => (r.ok ? r.json() : { carriers: [] })).then((d) => setCarriers(d.carriers ?? [])).catch(() => {});
+    fetch("/api/teams").then((r) => (r.ok ? r.json() : { teams: [] })).then((d) => setTeams(d.teams ?? [])).catch(() => setTeams([]));
   }, []);
 
   const carrierSet = useMemo(() => new Set(carriers.map((c) => c.toLowerCase().replace(/[^a-z0-9]/g, ""))), [carriers]);
@@ -97,8 +110,9 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
         renewalMonth: r.dateMode === "month" ? r.renewalMonth : ("" as const),
         satisfaction: r.satisfaction,
         quoteRequested: r.quoteRequested,
-        ownerChoice: r.ownerChoice,
-        assignedProducerEmail: r.ownerChoice === "assign" ? r.assignedProducerEmail.trim() : "",
+        ownerChoice: d.fixedOwner ? ("self" as const) : r.ownerChoice,
+        assignedProducerEmail: !d.fixedOwner && r.ownerChoice === "assign" ? r.assignedProducerEmail.trim() : "",
+        assignedTeam: !d.fixedOwner && r.ownerChoice === "assign" ? (d.team ?? r.assignedTeam) : "",
         notes: r.notes.trim(),
       };
     });
@@ -141,8 +155,8 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
       const r = draft.rows[d.key];
       return r.dateMode === "exact" ? !!r.exactDate : !!r.renewalMonth;
     }).length,
-    deals: onLines.filter((d) => d.dealEligible).length,
-    tasks: onLines.filter((d) => !d.dealEligible).length,
+    deals: onLines.filter((d) => isDeal(d)).length,
+    tasks: onLines.filter((d) => !isDeal(d)).length,
   };
 
   async function copyJson() {
@@ -270,7 +284,7 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
               <LobRow key={def.key} def={def} row={draft.rows[def.key]} errors={errors}
                 onChange={(p) => setRow(def.key, p)} carrierKnown={(c) => carrierSet.has(c.toLowerCase().replace(/[^a-z0-9]/g, ""))}
                 hasCarrierList={carriers.length > 0}
-                defaultOwner={def.defaultTaskOwner ? taskOwnerNames[def.defaultTaskOwner] : undefined} />
+                isDeal={isDeal(def)} ownerNames={ownerNames} teams={teams} />
             ))}
           </div>
           <datalist id="carrier-list">{carriers.map((c) => <option key={c} value={c} />)}</datalist>
@@ -312,7 +326,7 @@ export function IntakeForm({ producerEmail, taskOwnerNames }: IntakeFormProps) {
             <p className="copy-status" role="status" data-failed={copyMsg?.failed ? "" : undefined}>{copyMsg?.text}</p>
             {!done && (
               <p className="submit-hint" id="submit-hint">
-                E&amp;O, CGL and Commercial Fleet become deals in the Commercial New Business pipeline. Every other line becomes a follow-up task. A note with the whole list lands on the client&apos;s contact record.
+                Commercial lines become deals for you or the producer you pick from that team. Home and Personal Auto go to the personal lines pipeline. A note with the whole list lands on the client&apos;s contact record.
               </p>
             )}
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap" }}>
@@ -378,9 +392,10 @@ function TextField(props: {
   );
 }
 
-function LobRow({ def, row, onChange, errors, carrierKnown, hasCarrierList, defaultOwner }: {
+function LobRow({ def, row, onChange, errors, carrierKnown, hasCarrierList, isDeal, ownerNames, teams }: {
   def: LobDef; row: RowState; onChange: (p: Partial<RowState>) => void; errors: Record<string, string>;
-  carrierKnown: (c: string) => boolean; hasCarrierList: boolean; defaultOwner?: string;
+  carrierKnown: (c: string) => boolean; hasCarrierList: boolean; isDeal: boolean;
+  ownerNames: Record<"PERSONAL" | "GLIF" | "OTHER", string>; teams: TeamOption[] | null;
 }) {
   const uid = useId();
   const k = def.key;
@@ -396,8 +411,8 @@ function LobRow({ def, row, onChange, errors, carrierKnown, hasCarrierList, defa
           <span className="sr-only">{row.on ? ", logged" : ", not logged"}</span>
           <span className="ask"><Icon name="chat" size={16} /><span><span className="sr-only">Ask: </span><q>{def.ask}</q></span></span>
         </span>
-        <span className={`route ${def.dealEligible ? "deal" : "task"}`} title={def.flag}>
-          {def.dealEligible ? "Creates deal" : "Creates task"}
+        <span className={`route ${isDeal ? "deal" : "task"}`} title={def.flag}>
+          {isDeal ? "Creates deal" : "Creates task"}
         </span>
       </button>
 
@@ -411,8 +426,8 @@ function LobRow({ def, row, onChange, errors, carrierKnown, hasCarrierList, defa
             <div className="field">
               <TextField id={`${k}-carrier`} label="Current carrier" optional value={row.carrier} list="carrier-list"
                 onChange={(v) => onChange({ carrier: v })} />
-              {def.dealEligible && known === true && <p className="carrier-note ok"><Icon name="check" size={16} />Matches the HubSpot carrier list</p>}
-              {def.dealEligible && known === false && hasCarrierList && <p className="carrier-note free"><Icon name="info" size={16} />Not on the list. Saves as free text.</p>}
+              {isDeal && known === true && <p className="carrier-note ok"><Icon name="check" size={16} />Matches the HubSpot carrier list</p>}
+              {isDeal && known === false && hasCarrierList && <p className="carrier-note free"><Icon name="info" size={16} />Not on the list. Saves as free text.</p>}
             </div>
             <div className="field">
               <label htmlFor={`${k}-premium`}>Annual premium <span className="opt">(optional)</span></label>
@@ -473,26 +488,7 @@ function LobRow({ def, row, onChange, errors, carrierKnown, hasCarrierList, defa
             <span>They asked for a quote</span>
           </label>
 
-          <fieldset className="seg" style={{ display: "grid", gap: 8 }}>
-            <legend className="legend">Who follows up?</legend>
-            <div className="seg">
-              <label className="chip">
-                <input type="radio" name={`${k}-owner`} checked={row.ownerChoice === "self"} onChange={() => onChange({ ownerChoice: "self" })} />
-                <span>{def.dealEligible ? "Me" : `Default: ${defaultOwner}`}</span>
-              </label>
-              <label className="chip">
-                <input type="radio" name={`${k}-owner`} checked={row.ownerChoice === "assign"} onChange={() => onChange({ ownerChoice: "assign" })} />
-                <span>Assign to someone else</span>
-              </label>
-            </div>
-            {row.ownerChoice === "assign" && (
-              <div style={{ maxWidth: 360 }}>
-                <TextField id={`${k}-assign`} label="Producer's email" type="email" inputMode="email"
-                  value={row.assignedProducerEmail} error={errors[`${k}.assignedProducerEmail`]}
-                  onChange={(v) => onChange({ assignedProducerEmail: v })} />
-              </div>
-            )}
-          </fieldset>
+          <FollowUp def={def} row={row} onChange={onChange} errors={errors} ownerNames={ownerNames} teams={teams} />
 
           <div className="field">
             <label htmlFor={`${k}-notes`}>Notes <span className="opt">(optional)</span></label>
@@ -547,5 +543,82 @@ function Results({ result }: { result: SubmitResponse }) {
         </ul>
       )}
     </div>
+  );
+}
+
+function FollowUp({ def, row, onChange, errors, ownerNames, teams }: {
+  def: LobDef; row: RowState; onChange: (p: Partial<RowState>) => void; errors: Record<string, string>;
+  ownerNames: Record<"PERSONAL" | "GLIF" | "OTHER", string>; teams: TeamOption[] | null;
+}) {
+  const k = def.key;
+  const err = errors[`${k}.assignedProducerEmail`];
+
+  // Specialist lines: one owner, no choice.
+  if (def.fixedOwner) {
+    return (
+      <div className="field">
+        <span className="legend">Who follows up?</span>
+        <p className="help" style={{ margin: 0 }}>
+          <Icon name="user" size={16} /> Goes to <strong>{ownerNames[def.fixedOwner]}</strong>
+          {def.fixedOwner === "PERSONAL" ? ", who handles personal lines." : ", who handles group and life."}
+        </p>
+      </div>
+    );
+  }
+
+  const teamName = def.team ?? row.assignedTeam;
+  const team = teams?.find((t) => t.name === teamName);
+  const teamsFailed = teams !== null && teams.length === 0;
+  const selfLabel = def.team ? "Me" : `Default: ${ownerNames.OTHER}`;
+  const assignLabel = def.team && team ? `Hand off to the ${team.label} team` : "Hand off to a team";
+
+  return (
+    <fieldset className="seg" style={{ display: "grid", gap: 8 }}>
+      <legend className="legend">Who follows up?</legend>
+      <div className="seg">
+        <label className="chip">
+          <input type="radio" name={`${k}-owner`} checked={row.ownerChoice === "self"} onChange={() => onChange({ ownerChoice: "self" })} />
+          <span>{selfLabel}</span>
+        </label>
+        <label className="chip">
+          <input type="radio" name={`${k}-owner`} checked={row.ownerChoice === "assign"} onChange={() => onChange({ ownerChoice: "assign" })} />
+          <span>{assignLabel}</span>
+        </label>
+      </div>
+      {row.ownerChoice === "assign" && (
+        teamsFailed ? (
+          <div style={{ maxWidth: 360 }}>
+            <TextField id={`${k}-assign`} label="Producer's email" type="email" inputMode="email"
+              help="The team list didn't load. Type the producer's email instead."
+              value={row.assignedProducerEmail} error={err}
+              onChange={(v) => onChange({ assignedProducerEmail: v })} />
+          </div>
+        ) : (
+          <div className="grid-2">
+            {!def.team && (
+              <div className="field">
+                <label htmlFor={`${k}-team`}>Team</label>
+                <select id={`${k}-team`} className="input" value={row.assignedTeam}
+                  onChange={(e) => onChange({ assignedTeam: e.target.value, assignedProducerEmail: "" })}>
+                  <option value="">Choose a team</option>
+                  {(teams ?? []).map((t) => <option key={t.name} value={t.name}>{t.label}</option>)}
+                </select>
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor={`${k}-assign`}>Producer</label>
+              <select id={`${k}-assign`} className="input" value={row.assignedProducerEmail}
+                disabled={!team} aria-invalid={err ? true : undefined}
+                aria-describedby={err ? `${k}-assign-err` : undefined}
+                onChange={(e) => onChange({ assignedProducerEmail: e.target.value })}>
+                <option value="">{teams === null ? "Loading team" : team ? "Choose a producer" : "Choose a team first"}</option>
+                {(team?.members ?? []).map((m) => <option key={m.email} value={m.email}>{m.name}</option>)}
+              </select>
+              {err && <p className="err" id={`${k}-assign-err`}><Icon name="warning" size={16} />{err}</p>}
+            </div>
+          </div>
+        )
+      )}
+    </fieldset>
   );
 }

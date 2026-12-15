@@ -56,6 +56,8 @@ export const OWNERS: Owner[] = [
   { id: "75464903", email: "vivek@getcertain.ca", firstName: "Vivek", lastName: "Patel" },
   { id: "1769107851", email: "naresh@getcertain.ca", firstName: "Naresh", lastName: "Vyas" },
   { id: "111", email: "producer@getcertain.ca", firstName: "Pat", lastName: "Producer" },
+  { id: "1145590906", email: "doug@getcertain.ca", firstName: "Douglas", lastName: "Dombroski" },
+  { id: "81692207", email: "pol@getcertain.ca", firstName: "Pol", lastName: "Gonzalez Perearnau" },
 ];
 
 export const CARRIERS = [

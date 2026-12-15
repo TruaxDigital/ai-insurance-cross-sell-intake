@@ -1,14 +1,15 @@
 import {
   LOB_BY_KEY,
   MONTH_TO_HUBSPOT,
-  COMMERCIAL_CLOSED_STAGES,
   CROSS_SELL_STATUS_INITIAL,
   DEAL_SOURCE,
+  type DealRoute,
   type LobDef,
 } from "./lobs";
 import type { LineResult, Submission, SubmissionLine, SubmitResponse } from "./schema";
 import { ASSOC, assoc, describeError, recordUrl, type HubSpotApi, type Association } from "./hubspot";
-import { defaultTaskOwnerName, fallbackOwnerEmail, loadOwners, type OwnerDirectory } from "./owners";
+import { fallbackOwnerEmail, loadOwners, namedOwner, type OwnerDirectory } from "./owners";
+import { buildTeams, type TeamInfo } from "./teams";
 import { addBusinessDays, escapeHtml, formatMoney, matchCarrier, splitName, type CarrierOption } from "./util";
 
 export interface SubmitDeps {
@@ -39,12 +40,33 @@ function xDateText(line: SubmissionLine): string {
   return "Not captured";
 }
 
+/**
+ * Group and Life pipeline. Set GLIF_PIPELINE_ID and GLIF_STAGE_ID (and optionally
+ * GLIF_CLOSED_STAGES, comma separated) to turn Group and Life lines into deals.
+ * Until then they are tasks for the group benefits lead.
+ */
+export function glifRoute(): DealRoute | undefined {
+  const pipeline = (process.env.GLIF_PIPELINE_ID || "").trim();
+  const dealstage = (process.env.GLIF_STAGE_ID || "").trim();
+  if (!pipeline || !dealstage) return undefined;
+  const closedStages = (process.env.GLIF_CLOSED_STAGES || "").split(",").map((x) => x.trim()).filter(Boolean);
+  return { pipeline, dealstage, closedStages };
+}
+
+export function routeFor(def: LobDef): DealRoute | undefined {
+  if (def.dealRoute) return def.dealRoute;
+  if (def.key === "GLIF") return glifRoute();
+  return undefined;
+}
+
 /** Resolve owner for a line. Returns ownerId (or undefined) plus warnings. */
 function resolveOwner(
   line: SubmissionLine,
   def: LobDef,
   producerEmail: string,
   dir: OwnerDirectory,
+  teams: TeamInfo[],
+  isDeal: boolean,
 ): { ownerId?: string; warnings: string[] } {
   const warnings: string[] = [];
   const fallback = () => {
@@ -55,8 +77,22 @@ function resolveOwner(
     return o?.id;
   };
 
+  // Specialist lines go to one person, whoever logged them.
+  if (def.fixedOwner) {
+    const name = namedOwner(def.fixedOwner);
+    const o = dir.byName(name);
+    if (o) return { ownerId: o.id, warnings };
+    warnings.push(`"${name}" was not found in HubSpot. The record was created without an owner.`);
+    return { ownerId: fallback(), warnings };
+  }
+
   if (line.ownerChoice === "assign") {
     const o = dir.byEmail(line.assignedProducerEmail);
+    const teamName = def.team ?? line.assignedTeam;
+    const team = teams.find((t) => t.name === teamName);
+    if (o && team && team.members.length && !team.members.some((m) => m.ownerId === o.id)) {
+      warnings.push(`${line.assignedProducerEmail} is not on the ${team.label} team. Assigned anyway.`);
+    }
     if (o) return { ownerId: o.id, warnings };
     warnings.push(
       `No HubSpot owner matches ${line.assignedProducerEmail}. The record was created without an owner.`,
@@ -66,7 +102,7 @@ function resolveOwner(
     return { ownerId: id, warnings };
   }
 
-  if (def.dealEligible) {
+  if (isDeal) {
     const o = dir.byEmail(producerEmail);
     if (o) return { ownerId: o.id, warnings };
     warnings.push(`No HubSpot owner matches ${producerEmail}. The deal was created without an owner.`);
@@ -75,7 +111,7 @@ function resolveOwner(
     return { ownerId: id, warnings };
   }
 
-  const name = defaultTaskOwnerName(def.defaultTaskOwner ?? "OTHER");
+  const name = namedOwner("OTHER");
   const o = dir.byName(name);
   if (o) return { ownerId: o.id, warnings };
   warnings.push(`Default owner "${name}" was not found in HubSpot. The task was created without an owner.`);
@@ -108,8 +144,9 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
     dir = await loadOwners(api);
   } catch (e) {
     warnings.push(`Could not load HubSpot owners (${describeError(e)}). Lines were created without owners.`);
-    dir = { byEmail: () => undefined, byName: () => undefined };
+    dir = { byEmail: () => undefined, byName: () => undefined, all: () => [] };
   }
+  const teams = buildTeams(dir, null);
   let carriers: CarrierOption[] = [];
   try {
     carriers = await deps.carriers();
@@ -172,10 +209,11 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
   // 3. Each line, independently.
   for (const [index, line] of sub.lines.entries()) {
     const def = LOB_BY_KEY[line.lobKey];
-    const kind = def.dealEligible ? "deal" : "task";
+    const route = routeFor(def);
+    const kind = route ? "deal" : "task";
     const base: LineResult = { index, lobKey: line.lobKey, lobLabel: line.lobLabel, kind, status: "created", warnings: [] };
     try {
-      const owner = resolveOwner(line, def, sub.producerEmail, dir);
+      const owner = resolveOwner(line, def, sub.producerEmail, dir, teams, kind === "deal");
       base.warnings.push(...owner.warnings);
 
       const matched = line.carrier ? matchCarrier(line.carrier, carriers) : null;
@@ -184,20 +222,18 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
         base.warnings.push(`"${line.carrier}" is not on the HubSpot carrier list. Saved as free text in Current Coverage Details.`);
       }
 
-      if (kind === "deal") {
-        const route = def.dealRoute!;
+      if (route) {
+        const filters: Record<string, unknown>[] = [
+          { propertyName: "pipeline", operator: "EQ", value: route.pipeline },
+          { propertyName: "line_of_business", operator: "EQ", value: def.hubspotLob },
+          { propertyName: "createdate", operator: "GTE", value: windowStart },
+          { propertyName: "associations.contact", operator: "EQ", value: contact.id },
+        ];
+        if (route.closedStages.length) {
+          filters.splice(2, 0, { propertyName: "dealstage", operator: "NOT_IN", values: route.closedStages });
+        }
         const dup = await api.search("deals", {
-          filterGroups: [
-            {
-              filters: [
-                { propertyName: "pipeline", operator: "EQ", value: route.pipeline },
-                { propertyName: "line_of_business", operator: "EQ", value: def.hubspotLob },
-                { propertyName: "dealstage", operator: "NOT_IN", values: COMMERCIAL_CLOSED_STAGES },
-                { propertyName: "createdate", operator: "GTE", value: windowStart },
-                { propertyName: "associations.contact", operator: "EQ", value: contact.id },
-              ],
-            },
-          ],
+          filterGroups: [{ filters }],
           properties: ["dealname"],
           sorts: [{ propertyName: "createdate", direction: "DESCENDING" }],
           limit: 1,
