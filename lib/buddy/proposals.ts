@@ -1,12 +1,14 @@
 import "server-only";
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { ASSOC, assoc, recordUrl, type HubSpotApi } from "../hubspot";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { ASSOC, assoc, HubSpotError, recordUrl, type HubSpotApi } from "../hubspot";
 
 // HubSpot updates from Buddy chat. The model can only PROPOSE a change.
 // A proposal is a signed token the browser shows as a confirm card. Nothing
 // is written until the producer presses Confirm, and the confirm route
 // re-checks ownership and that the record hasn't changed since.
-// Tokens are signed, not stored, so no client data lands in the database.
+// Tokens are signed, not stored. Each carries a random ID (jti) that the
+// confirm route spends once, so a token can't be replayed. Only that random
+// ID is recorded, never client data.
 
 const TTL_MS = 30 * 60 * 1000;
 
@@ -27,6 +29,8 @@ export interface Proposal {
   /** What the confirm card shows. */
   lines: { label: string; from: string; to: string }[];
   note?: string;
+  /** Random one-time ID, spent on confirm. */
+  jti: string;
   exp: number;
 }
 
@@ -61,8 +65,13 @@ export function verifyProposal(token: string, email: string, now = Date.now()): 
   const want = Buffer.from(sign(body));
   const got = Buffer.from(sig);
   if (want.length !== got.length || !timingSafeEqual(want, got)) throw new ProposalError("That change request is not valid.");
-  const p = JSON.parse(Buffer.from(body, "base64url").toString()) as Proposal;
-  if (p.v !== 1) throw new ProposalError("That change request is out of date.");
+  let p: Proposal;
+  try {
+    p = JSON.parse(Buffer.from(body, "base64url").toString()) as Proposal;
+  } catch {
+    throw new ProposalError("That change request is not valid.");
+  }
+  if (p?.v !== 1 || !p.jti) throw new ProposalError("That change request is out of date.");
   if (p.email !== email.toLowerCase()) throw new ProposalError("That change request belongs to someone else.");
   if (now > p.exp) throw new ProposalError("That change request expired. Ask Buddy again.");
   return p;
@@ -103,24 +112,28 @@ interface Ctx {
 const DEAL_READ = ["dealname", "dealstage", "pipeline", "x_date", "expiry_date", "hubspot_owner_id"];
 const CONTACT_READ = ["firstname", "lastname", "email", "hs_lead_status", "hubspot_owner_id"];
 
+/**
+ * Reads the record directly by ID (the search index can trail writes by
+ * seconds) and checks it belongs to this producer.
+ */
 async function ownedRecord(ctx: Ctx, objectType: "deals" | "contacts", id: string) {
   const clean = String(id ?? "").replace(/\D/g, "");
   if (!clean) throw new ProposalError("A record ID is required.");
-  const res = await ctx.api.search(objectType, {
-    filterGroups: [{ filters: [
-      { propertyName: "hubspot_owner_id", operator: "EQ", value: ctx.ownerId },
-      { propertyName: "hs_object_id", operator: "EQ", value: clean },
-    ] }],
-    properties: objectType === "deals" ? DEAL_READ : CONTACT_READ,
-    limit: 1,
-  });
-  const r = res.results[0];
-  if (!r) throw new ProposalError(`That ${objectType === "deals" ? "deal" : "contact"} isn't one of yours, or it doesn't exist. Buddy only changes your own records.`);
+  const notYours = `That ${objectType === "deals" ? "deal" : "contact"} isn't one of yours, or it doesn't exist. Buddy only changes your own records.`;
+  if (!ctx.api.get) throw new ProposalError("HubSpot record reads are not available.");
+  let r;
+  try {
+    r = await ctx.api.get(objectType, clean, objectType === "deals" ? DEAL_READ : CONTACT_READ);
+  } catch (e) {
+    if (e instanceof HubSpotError && e.status === 404) throw new ProposalError(notYours);
+    throw e;
+  }
+  if (!r || String(r.properties?.hubspot_owner_id ?? "") !== String(ctx.ownerId)) throw new ProposalError(notYours);
   return r;
 }
 
 const contactName = (p: Record<string, string | null>) => [p.firstname, p.lastname].filter(Boolean).join(" ") || p.email || "Contact";
-const base = (ctx: Ctx) => ({ v: 1 as const, email: ctx.email.toLowerCase(), ownerId: ctx.ownerId, exp: ctx.now.getTime() + TTL_MS });
+const base = (ctx: Ctx) => ({ v: 1 as const, email: ctx.email.toLowerCase(), ownerId: ctx.ownerId, jti: randomUUID(), exp: ctx.now.getTime() + TTL_MS });
 
 export async function proposeDealUpdate(
   ctx: Ctx,

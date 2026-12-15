@@ -16,6 +16,7 @@ type Turn = { role: "user" | "assistant"; text: string; error?: boolean; cards?:
 type Allowance = { used: number; limit: number; deepUsed: number; deepLimit: number };
 
 const STORE = "buddy-chat-v1";
+const CARD_STATE: Record<NonNullable<Card["status"]>, string> = { pending: "not confirmed yet", saving: "saving", done: "confirmed and saved", failed: "failed, not saved", cancelled: "cancelled by the producer" };
 const STARTERS = [
   "How am I doing against my plan this month?",
   "What should I work on today?",
@@ -116,7 +117,9 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(STORE);
-      if (saved) setTurns(JSON.parse(saved));
+      // A card left mid-save by a reload goes back to pending. The server spends
+      // each token once, so pressing Confirm again can't write twice.
+      if (saved) setTurns((JSON.parse(saved) as Turn[]).map((t) => (t.cards ? { ...t, cards: t.cards.map((c) => (c.status === "saving" ? { ...c, status: "pending" as const } : c)) } : t)));
     } catch {}
     fetch("/api/buddy").then((r) => (r.ok ? r.json() : null)).then((a) => a && setAllowance(a)).catch(() => undefined);
   }, []);
@@ -131,7 +134,8 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
     const msg = message.trim();
     if (!msg || sending.current) return;
     sending.current = true;
-    const history = turns.filter((t) => !t.error).map(({ role, text }) => ({ role, text }));
+    // Tell Buddy what happened to its change cards, so it doesn't think a cancelled change is still waiting.
+    const history = turns.filter((t) => !t.error).map(({ role, text, cards }) => ({ role, text: cards?.length ? `${text}\n\n[Change cards: ${cards.map((c) => `${c.title} for ${c.recordName}: ${CARD_STATE[c.status ?? "pending"]}`).join("; ")}]`.slice(-8000) : text }));
     setTurns((t) => [...t, { role: "user", text: msg }]);
     setText("");
     setBusy(true);
@@ -166,6 +170,10 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
     try {
       const res = await fetch("/api/buddy/confirm", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: card.token }) });
       const body = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        setCard(card.token, { status: "done", message: "Already saved in HubSpot." });
+        return;
+      }
       if (!res.ok || !body.ok) throw new Error(body.error || "HubSpot didn't take the change.");
       setCard(card.token, {
         status: "done",

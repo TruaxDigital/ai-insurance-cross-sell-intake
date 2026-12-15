@@ -57,6 +57,8 @@ export interface HubSpotApi {
   /** Needs settings.users.teams.read. Optional: owners already carry their teams. */
   listTeams?(): Promise<HubSpotTeam[]>;
   getPropertyOptions(objectType: string, name: string): Promise<{ value: string; label: string }[]>;
+  /** Reads one record by ID (not the search index, which lags behind writes). */
+  get?(objectType: string, id: string, properties: string[]): Promise<CrmRecord>;
   /** Broker Buddy confirmed updates only. Patches the given properties on one record. */
   update?(objectType: string, id: string, properties: Record<string, string>): Promise<CrmRecord>;
   /** Stages of one deal pipeline, in board order. */
@@ -125,6 +127,10 @@ export const hubspot: HubSpotApi = {
   async listTeams() {
     const page = await call<{ results: HubSpotTeam[] }>(`/settings/v3/users/teams`);
     return page.results;
+  },
+  get(objectType, id, properties) {
+    const q = new URLSearchParams({ properties: properties.join(","), archived: "false" });
+    return call(`/crm/v3/objects/${objectType}/${encodeURIComponent(id)}?${q}`);
   },
   update(objectType, id, properties) {
     return call(`/crm/v3/objects/${objectType}/${encodeURIComponent(id)}`, {

@@ -12,6 +12,8 @@ import { ProposalError, signProposal, toCard, type ProposalCard } from "./propos
 
 export const BUDDY_MODELS = { quick: "claude-haiku-5-5", deep: "claude-sonnet-5-5" } as const;
 const MAX_TOOL_ROUNDS = 6;
+/** Most change cards Buddy may raise in answer to one message. */
+export const MAX_PROPOSALS = 5;
 export const MAX_HISTORY_TURNS = 10;
 export const MAX_MESSAGE_CHARS = 2000;
 
@@ -140,14 +142,20 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
     }
 
     messages.push({ role: "assistant", content: res.content });
+    let slots = proposals.length;
     const results = await Promise.all(
       toolCalls.map(async (call): Promise<Anthropic.Beta.BetaToolResultBlockParam> => {
         toolsUsed.push(call.name);
         try {
           const input = (call.input ?? {}) as Record<string, unknown>;
           if (propose.has(call.name)) {
-            if (proposals.length >= 5) return { type: "tool_result", tool_use_id: call.id, content: "Limit of 5 changes per message reached. Ask the producer to confirm these first.", is_error: true };
-            const p = await runProposeTool(call.name, input, ctx);
+            // Reserve the slot before any await: these calls run in parallel.
+            if (slots >= MAX_PROPOSALS) return { type: "tool_result", tool_use_id: call.id, content: `Limit of ${MAX_PROPOSALS} changes per message reached. Ask the producer to confirm these first.`, is_error: true };
+            slots++;
+            const p = await runProposeTool(call.name, input, ctx).catch((e) => {
+              slots--;
+              throw e;
+            });
             proposals.push(toCard(p, signProposal(p)));
             return {
               type: "tool_result",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CrmRecord, HubSpotApi } from "@/lib/hubspot";
+import { HubSpotError, type CrmRecord, type HubSpotApi } from "@/lib/hubspot";
 
 const queue: any[] = [];
 vi.mock("@anthropic-ai/sdk", () => ({
@@ -18,10 +18,14 @@ function fake() {
       { id: "10", properties: { dealname: "ZZTEST - Acme - CGL", dealstage: "s1", pipeline: "p1", x_date: "2027-03-01", expiry_date: null, hubspot_owner_id: "111" } },
       { id: "20", properties: { dealname: "Not mine", dealstage: "s1", pipeline: "p1", hubspot_owner_id: "999" } },
     ],
-    contacts: [{ id: "1", properties: { firstname: "Zz", lastname: "Test", hs_lead_status: "NEW", hubspot_owner_id: "111" } }],
+    contacts: [
+      { id: "1", properties: { firstname: "Zz", lastname: "Test", hs_lead_status: "NEW", hubspot_owner_id: "111" } },
+      { id: "2", properties: { firstname: "Other", lastname: "Client", hs_lead_status: "NEW", hubspot_owner_id: "999" } },
+    ],
   };
   const updates: any[] = [];
   const created: any[] = [];
+  const failNotes = { on: false };
   const api: HubSpotApi = {
     async search(type, body: any) {
       const rows = (records[type] ?? []).filter((r) =>
@@ -29,7 +33,13 @@ function fake() {
       );
       return { total: rows.length, results: rows };
     },
+    async get(type, id) {
+      const r = (records[type] ?? []).find((x) => x.id === id);
+      if (!r) throw new HubSpotError("Not found", 404);
+      return { id: r.id, properties: { ...r.properties } };
+    },
     async create(type, properties, associations) {
+      if (failNotes.on && type === "notes") throw new Error("note failed");
       created.push({ type, properties, associations });
       return { id: "n" + created.length, properties };
     },
@@ -51,7 +61,7 @@ function fake() {
       return [{ value: "NEW", label: "New" }, { value: "ATTEMPTED_TO_CONTACT", label: "Attempted to Contact" }];
     },
   };
-  return { api, updates, created, records };
+  return { api, updates, created, records, failNotes };
 }
 
 const now = new Date(Date.UTC(2027, 0, 10, 15));
@@ -128,6 +138,40 @@ describe("proposals", () => {
     expect(created[0].properties.hs_note_body).toContain("Spoke &lt;b&gt;today&lt;/b&gt;.<br>Wants a quote.");
     expect(created[0].associations[0].types[0].associationTypeId).toBe(202);
   });
+
+  it("refuses a lead status or note on another producer's contact, and unknown IDs", async () => {
+    const { api } = fake();
+    await expect(P.proposeLeadStatus(ctx(api), { contact_id: "2", lead_status: "New" })).rejects.toThrow(/isn't one of yours/);
+    await expect(P.proposeNote(ctx(api), { record_type: "contact", record_id: "2", text: "hi" })).rejects.toThrow(/isn't one of yours/);
+    await expect(P.proposeNote(ctx(api), { record_type: "deal", record_id: "404", text: "hi" })).rejects.toThrow(/isn't one of yours/);
+  });
+
+  it("refuses to apply when the record's owner changed after the proposal", async () => {
+    const { api, updates, created, records } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: null, expiry_date: null });
+    records.deals[0].properties.hubspot_owner_id = "999";
+    await expect(P.applyProposal(p, "Pat", api, now)).rejects.toThrow(/isn't one of yours/);
+    expect(updates).toHaveLength(0);
+    expect(created).toHaveLength(0);
+  });
+
+  it("keeps the update and reports it when the log note fails", async () => {
+    const { api, updates, failNotes } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: null, expiry_date: null });
+    failNotes.on = true;
+    const out = await P.applyProposal(p, "Pat", api, now);
+    expect(updates).toHaveLength(1);
+    expect(out.noteLogged).toBe(false);
+  });
+
+  it("gives every proposal its own one-time ID and refuses a garbled body", async () => {
+    const { api } = fake();
+    const a = await P.proposeNote(ctx(api), { record_type: "contact", record_id: "1", text: "one" });
+    const b = await P.proposeNote(ctx(api), { record_type: "contact", record_id: "1", text: "one" });
+    expect(a.jti).toBeTruthy();
+    expect(a.jti).not.toBe(b.jti);
+    expect(() => P.verifyProposal("bm90IGpzb24.x", "pat@getcertain.ca", now.getTime())).toThrow(/not valid/);
+  });
 });
 
 describe("chat returns proposals, never writes", () => {
@@ -143,5 +187,16 @@ describe("chat returns proposals, never writes", () => {
     expect(res.proposals[0].token).toContain(".");
     expect(updates).toHaveLength(0);
     expect(created).toHaveLength(0);
+  });
+
+  it("holds the per-message cap even when calls run in parallel", async () => {
+    const { api } = fake();
+    const calls = Array.from({ length: 7 }, (_, i) => ({ type: "tool_use", id: "t" + i, name: "propose_note", input: { record_type: "contact", record_id: "1", text: "note " + i } }));
+    queue.push(
+      { stop_reason: "tool_use", content: calls, usage: { input_tokens: 1, output_tokens: 1 } },
+      { stop_reason: "end_turn", content: [{ type: "text", text: "Ready." }], usage: { input_tokens: 1, output_tokens: 1 } },
+    );
+    const res = await chat({ email: "pat@getcertain.ca", ownerId: "111", ownerName: "Pat", api, now }, [], "Add notes", false);
+    expect(res.proposals).toHaveLength(5);
   });
 });
