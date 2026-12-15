@@ -155,13 +155,27 @@ describe("proposals", () => {
     expect(created).toHaveLength(0);
   });
 
-  it("keeps the update and reports it when the log note fails", async () => {
-    const { api, updates, failNotes } = fake();
-    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: null, expiry_date: null });
+  it("undoes the update when the log note fails", async () => {
+    const { api, updates, failNotes, records } = fake();
+    const p = await P.proposeDealUpdate(ctx(api), { deal_id: "10", stage: "Closed Lost", x_date: "2027-05-01", expiry_date: null });
     failNotes.on = true;
-    const out = await P.applyProposal(p, "Pat", api, now);
-    expect(updates).toHaveLength(1);
-    expect(out.noteLogged).toBe(false);
+    await expect(P.applyProposal(p, "Pat", api, now)).rejects.toThrow(/undid the change/);
+    expect(updates).toHaveLength(2);
+    expect(updates[1].properties).toEqual({ dealstage: "s1", x_date: "2027-03-01" });
+    expect(records.deals[0].properties.dealstage).toBe("s1");
+  });
+
+  it("says so plainly when both the log note and the undo fail", async () => {
+    const { api, failNotes } = fake();
+    const p = await P.proposeLeadStatus(ctx(api), { contact_id: "1", lead_status: "Attempted to Contact" });
+    failNotes.on = true;
+    let calls = 0;
+    const real = api.update!;
+    api.update = async (...a) => {
+      if (++calls > 1) throw new Error("down");
+      return real(...a);
+    };
+    await expect(P.applyProposal(p, "Pat", api, now)).rejects.toThrow(/undoing it failed/);
   });
 
   it("gives every proposal its own one-time ID and refuses a garbled body", async () => {

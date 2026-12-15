@@ -240,12 +240,18 @@ export async function applyProposal(p: Proposal, actorName: string, api: HubSpot
     await note();
     return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged: true };
   }
-  let noteLogged = true;
   try {
     await note();
   } catch {
-    // The update itself went through. Say the log note failed rather than hide it.
-    noteLogged = false;
+    // Aaron's rule (2026-12-15): no change stays in HubSpot without its log note.
+    // Put the old values back, then report that nothing changed.
+    const undo = Object.fromEntries(Object.keys(p.set).map((k) => [k, p.before[k] ?? ""]));
+    try {
+      await api.update!(p.objectType, p.id, undo);
+    } catch {
+      throw new ProposalError("The change saved but its log note didn't, and undoing it failed. Check the record in HubSpot and add a note by hand.");
+    }
+    throw new ProposalError("HubSpot didn't save the log note, so Buddy undid the change. Nothing changed. Try again in a minute.");
   }
-  return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged };
+  return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged: true };
 }

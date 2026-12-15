@@ -177,7 +177,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
       if (!res.ok || !body.ok) throw new Error(body.error || "HubSpot didn't take the change.");
       setCard(card.token, {
         status: "done",
-        message: body.noteLogged ? "Saved in HubSpot, with a note on the record." : "Saved in HubSpot. The log note didn't save, so add one by hand.",
+        message: "Saved in HubSpot, with a note on the record.",
       });
     } catch (e) {
       setCard(card.token, { status: "failed", message: e instanceof Error ? e.message : "HubSpot didn't take the change." });
