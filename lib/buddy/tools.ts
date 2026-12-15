@@ -5,6 +5,7 @@ import { DEAL_PROPS, toDealRow } from "../book/hubspot-book";
 import { getScorecard, getTodayList } from "../book/service";
 import { parseHsDate } from "../book/scorecard";
 import { localDayAsUtc } from "../book/time";
+import { ProposalError, proposeDealUpdate, proposeLeadStatus, proposeNote } from "./proposals";
 
 // Buddy's read-only lookups. The model never chooses whose records to read:
 // every lookup takes the signed-in producer's owner ID from the server session
@@ -75,6 +76,58 @@ export const READ_TOOLS: Tool[] = [
     strict: true,
   },
 ];
+
+// Proposal tools. They never write: each returns a change for the producer to
+// confirm in the chat. lib/buddy/proposals.ts does the checks and the write.
+export const PROPOSE_TOOLS: Tool[] = [
+  {
+    name: "propose_deal_update",
+    description:
+      "Propose a change to one of the producer's deals: stage (by stage name in the deal's pipeline), X-date or policy expiry date (YYYY-MM-DD). Use null for fields that should not change. The producer sees a confirm card; nothing changes until they press Confirm. Get deal_id from a deal lookup first.",
+    input_schema: obj(
+      {
+        deal_id: { type: "string" },
+        stage: { type: ["string", "null"] },
+        x_date: { type: ["string", "null"] },
+        expiry_date: { type: ["string", "null"] },
+      },
+      ["deal_id", "stage", "x_date", "expiry_date"],
+    ),
+    strict: true,
+  },
+  {
+    name: "propose_lead_status",
+    description:
+      "Propose a new lead status for one of the producer's contacts (for example Attempted to Contact, Connected, Nurture, No Response). The producer confirms before anything changes. Get contact_id from find_my_contacts first.",
+    input_schema: obj({ contact_id: { type: "string" }, lead_status: { type: "string" } }, ["contact_id", "lead_status"]),
+    strict: true,
+  },
+  {
+    name: "propose_note",
+    description:
+      "Propose logging a note on one of the producer's deals or contacts, in their words. The producer confirms before it is saved. Keep it factual, under 150 words.",
+    input_schema: obj(
+      { record_type: { type: "string", enum: ["deal", "contact"] }, record_id: { type: "string" }, text: { type: "string" } },
+      ["record_type", "record_id", "text"],
+    ),
+    strict: true,
+  },
+];
+
+export async function runProposeTool(name: string, input: Record<string, unknown>, ctx: BuddyContext) {
+  const c = { email: ctx.email, ownerId: ctx.ownerId, api: ctx.api, now: ctx.now };
+  const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  switch (name) {
+    case "propose_deal_update":
+      return proposeDealUpdate(c, { deal_id: String(input.deal_id ?? ""), stage: s(input.stage), x_date: s(input.x_date), expiry_date: s(input.expiry_date) });
+    case "propose_lead_status":
+      return proposeLeadStatus(c, { contact_id: String(input.contact_id ?? ""), lead_status: String(input.lead_status ?? "") });
+    case "propose_note":
+      return proposeNote(c, { record_type: input.record_type === "deal" ? "deal" : "contact", record_id: String(input.record_id ?? ""), text: String(input.text ?? "") });
+    default:
+      throw new ProposalError(`Unknown tool ${name}`);
+  }
+}
 
 const ownerFilter = (id: string) => ({ propertyName: "hubspot_owner_id", operator: "EQ", value: id });
 const day = (v: string | null | undefined) => {
