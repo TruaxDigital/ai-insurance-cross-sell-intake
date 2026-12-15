@@ -1,24 +1,65 @@
 import { BrokerBuddy } from "./BrokerBuddy";
+import { Icon } from "./Icon";
+import { NAV, type NavKey } from "./shell/nav";
+import { CommandBar, CommandBarButton } from "./shell/CommandBar";
 
-/** Staff header. Real 2026 white lockup from the brand folder. Never redraw the logo. */
-export function TopBar({ email, current }: { email: string; current?: "intake" | "book" | "buddy" | "report" }) {
-  const link = (href: string, key: typeof current, text: string) => (
-    <a href={href} aria-current={current === key ? "page" : undefined}>{text}</a>
-  );
+function initials(email: string) {
+  const name = email.split("@")[0].replace(/[^a-z.]/gi, " ").split(/[ .]+/).filter(Boolean);
+  return ((name[0]?.[0] ?? "") + (name[1]?.[0] ?? "")).toUpperCase() || "AI";
+}
+
+/**
+ * Staff app shell: a fixed sidebar on laptops, a top bar plus bottom tab bar on
+ * tablets and phones, and the Ctrl K command bar. Same export and props as the
+ * old header, so pages render it the same way. Real 2026 white lockup only.
+ */
+export function TopBar({ email, current }: { email: string; current?: NavKey }) {
   return (
-    <header className="topbar">
-      <div className="topbar-inner">
-        <a href="/" className="brand-link"><img src="/logo-white.svg" alt="Ai Insurance Organization" width={123} height={40} /></a>
-        <nav className="who" aria-label="Main">
-          <BrokerBuddy size={32} className="buddy-head" />
-          {link("/", "intake", "Intake")}
-          {link("/book", "book", "My book")}
-          {link("/buddy", "buddy", "Ask Buddy")}
-          {link("/report", "report", "Industry report")}
-          <span>{email}</span>
-          <a href="/api/auth/signout">Sign out</a>
+    <>
+      <a className="skip-link" href="#main">Skip to content</a>
+
+      <aside className="sidebar" aria-label="App">
+        <a href="/" className="sb-brand"><img src="/logo-white.svg" alt="Ai Insurance Organization" width={123} height={40} /></a>
+        <CommandBarButton className="sb-search" />
+        <nav aria-label="Main">
+          <ul className="sb-nav">
+            {NAV.map((n) => (
+              <li key={n.key}>
+                <a href={n.href} aria-current={current === n.key ? "page" : undefined}>
+                  <Icon name={n.icon} />
+                  <span>{n.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
-      </div>
-    </header>
+        <div className="sb-foot">
+          <div className="sb-me">
+            <span className="avatar" aria-hidden="true">{initials(email)}</span>
+            <span className="sb-email" title={email}>{email}</span>
+          </div>
+          <a className="sb-signout" href="/api/auth/signout"><Icon name="logout" size={18} /><span>Sign out</span></a>
+          <div className="sb-buddy"><BrokerBuddy size={28} className="buddy-head" /><span>Broker Buddy is on</span></div>
+        </div>
+      </aside>
+
+      <header className="mbar">
+        <a href="/" className="mbar-brand"><img src="/logo-white.svg" alt="Ai Insurance Organization" width={98} height={32} /></a>
+        <CommandBarButton className="mbar-search" compact />
+        <span className="mbar-out" title={email}><span className="avatar" aria-hidden="true">{initials(email)}</span><span className="sr-only">Signed in as {email}</span></span>
+      </header>
+
+      <nav className="tabbar" aria-label="Main, tablet">
+        {NAV.map((n) => (
+          <a key={n.key} href={n.href} aria-current={current === n.key ? "page" : undefined}>
+            <Icon name={n.icon} />
+            <span>{n.short}</span>
+          </a>
+        ))}
+      </nav>
+
+      <CommandBar />
+      <span id="main" tabIndex={-1} className="main-anchor" />
+    </>
   );
 }

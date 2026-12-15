@@ -28,9 +28,13 @@
 .chat-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .chat-buttons { display: flex; align-items: center; gap: 8px; }
 .chat-form .help { margin: 0; }
+/* Below 1024px the shell adds a top bar and a bottom tab bar. */
+@media (max-width: 1023px) {
+  .chat { height: calc(100dvh - 64px - var(--tabbar-h) - 48px - env(safe-area-inset-bottom)); }
+}
 @media (max-width: 640px) {
   .buddy-page { padding: 12px; }
-  .chat { height: calc(100dvh - 150px); }
+  .chat { height: calc(100dvh - 64px - var(--tabbar-h) - 24px - env(safe-area-inset-bottom)); }
 }
 .chat-buttons .btn-quiet { white-space: nowrap; }
 
