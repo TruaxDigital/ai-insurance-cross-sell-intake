@@ -41,3 +41,5 @@
 .targets-table th, .targets-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--grey-300); }
 .targets-table td.num, .targets-table th.num { text-align: right; }
 .csv-box { width: 100%; min-height: 200px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.btn-on-dark { background: var(--white); color: var(--navy-500); text-decoration: none; display: inline-flex; align-items: center; }
+.btn-on-dark:hover { background: var(--canvas); }
