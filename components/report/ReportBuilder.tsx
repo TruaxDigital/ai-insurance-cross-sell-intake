@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { INDUSTRY_SECTORS, PROVINCES, type ProvinceCode } from "@/lib/report/options";
 import type { StoredReport } from "@/lib/report/types";
+import { BrokerBuddy } from "@/components/BrokerBuddy";
 
 type Producer = { name: string; email: string; phone: string; title: string };
 type Attached = { contactUrl: string | null; dealUrl: string | null };
@@ -141,7 +142,7 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
         </div>
         {busy === "generate" ? (
           <div className="rp-wait" role="status" aria-live="polite">
-            <span className="spinner" aria-hidden />
+            <BrokerBuddy size={44} animated />
             <span>{WAIT_LINES[waitIdx]}. A new report takes 1 to 3 minutes. Keep this tab open.</span>
           </div>
         ) : null}

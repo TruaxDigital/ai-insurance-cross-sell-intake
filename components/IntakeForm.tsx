@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { LOB_DEFS, MONTHS_SHORT, SATISFACTION_OPTIONS, type LobDef, type LobKey, type MonthShort } from "@/lib/lobs";
 import { submissionSchema, flattenIssues, type SubmitResponse } from "@/lib/schema";
 import { Icon } from "./Icon";
+import { BrokerBuddy } from "./BrokerBuddy";
 import { WordsPanel } from "./WordsPanel";
 
 type DateMode = "exact" | "month";
@@ -303,6 +304,19 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
             <div className="tile"><b>{tally.tasks}</b><span>Tasks</span></div>
           </div>
 
+          {tally.lines === 0 && !result && !busy && (
+            <div className="buddy-note">
+              <BrokerBuddy size={44} />
+              <p>Nothing logged yet. Tick every line the client carries, even the ones they&apos;re happy with.</p>
+            </div>
+          )}
+          {busy && (
+            <div className="buddy-note" role="status">
+              <BrokerBuddy size={44} animated />
+              <p>Sending to HubSpot. Hang tight.</p>
+            </div>
+          )}
+
           <div ref={resultRef} tabIndex={-1} aria-live="polite" style={{ outline: "none" }}>
             {netError && <p className="banner bad" role="alert"><Icon name="warning" size={18} />{netError}</p>}
             {result && <Results result={result} />}
@@ -509,7 +523,7 @@ function Results({ result }: { result: SubmitResponse }) {
     <div>
       {result.contact ? (
         <p className={`banner ${failed ? "warn" : "ok"}`} role="status">
-          <Icon name={failed ? "warning" : "check"} size={18} />
+          {failed ? <Icon name="warning" size={18} /> : <BrokerBuddy size={36} className="buddy-inline" />}
           <span>
             {failed ? `${created} saved, ${failed} failed.` : `Saved to HubSpot.`} {dups ? `${dups} already existed.` : ""}{" "}
             <a href={result.contact.url} target="_blank" rel="noreferrer">Open contact</a>
