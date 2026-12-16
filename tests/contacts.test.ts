@@ -14,17 +14,21 @@ describe("contact lookup", () => {
     expect(toHit({ id: "3", properties: { email: "x@y.ca" } })?.name).toBe("x@y.ca");
   });
 
-  it("skips HubSpot for queries under 2 characters", async () => {
+  it("skips HubSpot for queries under 2 characters or no owner", async () => {
     const { api: a, search } = api([]);
-    expect(await searchContacts(a, " a ")).toEqual([]);
+    expect(await searchContacts(a, " a ", "42")).toEqual([]);
+    expect(await searchContacts(a, "ann", "")).toEqual([]);
     expect(search).not.toHaveBeenCalled();
   });
 
-  it("searches with the query and an email filter", async () => {
+  it("searches only the producer's own contacts that have an email", async () => {
     const { api: a, search } = api([{ id: "1", properties: { firstname: "Ann", email: "ann@acme.ca" } }]);
-    const out = await searchContacts(a, "ann");
+    const out = await searchContacts(a, "ann", "42");
     expect(out).toHaveLength(1);
-    expect(search.mock.calls[0][1]).toMatchObject({ query: "ann", filterGroups: [{ filters: [{ propertyName: "email", operator: "HAS_PROPERTY" }] }] });
+    expect(search.mock.calls[0][1]).toMatchObject({
+      query: "ann",
+      filterGroups: [{ filters: [{ propertyName: "hubspot_owner_id", operator: "EQ", value: "42" }, { propertyName: "email", operator: "HAS_PROPERTY" }] }],
+    });
   });
 
   it("lists the producer's recent contacts newest first", async () => {

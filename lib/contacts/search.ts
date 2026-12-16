@@ -28,18 +28,21 @@ export function toHit(r: CrmRecord): ContactHit | null {
 
 const hits = (rs: CrmRecord[]) => rs.map(toHit).filter((h): h is ContactHit => !!h);
 
-/** HubSpot's own search over name, email, phone and company. */
-export async function searchContacts(api: HubSpotApi, query: string, limit = 8): Promise<ContactHit[]> {
+const ownedBy = (ownerId: string) => ({ propertyName: "hubspot_owner_id", operator: "EQ", value: ownerId });
+
+/** HubSpot's own search over name, email, phone and company, limited to the
+ *  producer's own contacts (Aaron, 2026-12-16: producers log their own clients). */
+export async function searchContacts(api: HubSpotApi, query: string, ownerId: string, limit = 8): Promise<ContactHit[]> {
   const q = query.trim().slice(0, MAX_QUERY);
-  if (q.length < MIN_QUERY) return [];
-  const res = await api.search("contacts", { query: q, filterGroups: [{ filters: [HAS_EMAIL] }], properties: PROPS, limit });
+  if (q.length < MIN_QUERY || !ownerId) return [];
+  const res = await api.search("contacts", { query: q, filterGroups: [{ filters: [ownedBy(ownerId), HAS_EMAIL] }], properties: PROPS, limit });
   return hits(res.results);
 }
 
 /** The producer's own contacts, most recently changed first. */
 export async function recentContacts(api: HubSpotApi, ownerId: string, limit = 10): Promise<ContactHit[]> {
   const res = await api.search("contacts", {
-    filterGroups: [{ filters: [{ propertyName: "hubspot_owner_id", operator: "EQ", value: ownerId }, HAS_EMAIL] }],
+    filterGroups: [{ filters: [ownedBy(ownerId), HAS_EMAIL] }],
     sorts: [{ propertyName: "lastmodifieddate", direction: "DESCENDING" }],
     properties: PROPS,
     limit,

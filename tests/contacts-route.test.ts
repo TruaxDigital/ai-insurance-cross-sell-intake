@@ -32,10 +32,13 @@ describe("/api/contacts", () => {
     }
   });
 
-  it("searches from the POST body", async () => {
+  it("searches the producer's own contacts from the POST body", async () => {
+    resolveOwner.mockResolvedValue({ id: "42" });
     searchContacts.mockResolvedValue([{ id: "1" }]);
     const res = await POST(post({ q: "  ann " }));
+    expect(resolveOwner).toHaveBeenCalledWith("p@getcertain.ca");
     expect(searchContacts.mock.calls[0][1]).toBe("ann");
+    expect(searchContacts.mock.calls[0][2]).toBe("42");
     expect(await res.json()).toEqual({ mode: "search", contacts: [{ id: "1" }] });
     expect(res.headers.get("cache-control")).toBe("private, no-store");
   });
@@ -46,7 +49,14 @@ describe("/api/contacts", () => {
     expect(searchContacts).not.toHaveBeenCalled();
   });
 
+  it("returns nothing for someone who isn't a HubSpot owner", async () => {
+    resolveOwner.mockResolvedValue(null);
+    expect((await (await POST(post({ q: "ann" }))).json()).contacts).toEqual([]);
+    expect(searchContacts).not.toHaveBeenCalled();
+  });
+
   it("returns an empty list when HubSpot fails", async () => {
+    resolveOwner.mockResolvedValue({ id: "42" });
     searchContacts.mockRejectedValue(new Error("boom"));
     expect(await (await POST(post({ q: "ann" }))).json()).toEqual({ mode: "search", contacts: [], unavailable: true });
     resolveOwner.mockRejectedValue(new Error("boom"));
