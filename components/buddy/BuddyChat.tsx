@@ -23,6 +23,12 @@ const STARTERS = [
   "Which X-dates are coming up in the next 60 days?",
   "Which of my deals have gone quiet?",
 ];
+const VIEW_AS_STARTERS = [
+  "How are they doing against their plan this month?",
+  "What should they work on today?",
+  "Which X-dates are coming up in the next 60 days?",
+  "Which of their deals have gone quiet?",
+];
 
 /** Tiny, safe Markdown: HubSpot links, bold, bullets, paragraphs. No HTML is ever injected. */
 const HUBSPOT = "https://app.hubspot.com/";
@@ -114,12 +120,17 @@ export function BuddyChat({
   firstName,
   context = null,
   initialMessage = "",
+  viewAs = null,
 }: {
   firstName: string | null;
+  /** Admin view: the producer being viewed. Buddy is read-only and proposes no changes. */
+  viewAs?: { email: string; name: string | null } | null;
   context?: BuddyRecordContext | null;
   /** Prefills the input (for example from a suggestion). Never sent until the producer presses Send. */
   initialMessage?: string;
 }) {
+  // Each producer viewed gets its own tab history, so chats don't mix.
+  const store = viewAs ? `${STORE}:as:${viewAs.email}` : STORE;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState(initialMessage);
   const [deep, setDeep] = useState(false);
@@ -132,19 +143,19 @@ export function BuddyChat({
   // Keep the chat for this browser tab only. Nothing is stored on the server.
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(STORE);
+      const saved = sessionStorage.getItem(store);
       // A card left mid-save by a reload goes back to pending. The server spends
       // each token once, so pressing Confirm again can't write twice.
       if (saved) setTurns((JSON.parse(saved) as Turn[]).map((t) => (t.cards ? { ...t, cards: t.cards.map((c) => (c.status === "saving" ? { ...c, status: "pending" as const } : c)) } : t)));
     } catch {}
     fetch("/api/buddy").then((r) => (r.ok ? r.json() : null)).then((a) => a && setAllowance(a)).catch(() => undefined);
-  }, []);
+  }, [store]);
   useEffect(() => {
     try {
-      sessionStorage.setItem(STORE, JSON.stringify(turns.slice(-40)));
+      sessionStorage.setItem(store, JSON.stringify(turns.slice(-40)));
     } catch {}
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
-  }, [turns]);
+  }, [turns, store]);
 
   async function send(message: string) {
     const msg = message.trim();
@@ -159,7 +170,7 @@ export function BuddyChat({
       const res = await fetch("/api/buddy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg, history, deep, context }),
+        body: JSON.stringify({ message: msg, history, deep, context, as: viewAs?.email ?? null }),
       });
       const body = await res.json().catch(() => ({}));
       if (body.allowance) setAllowance(body.allowance);
@@ -216,9 +227,13 @@ export function BuddyChat({
         {turns.length === 0 && (
           <div className="chat-empty">
             <BrokerBuddy size={96} animated />
-            <p className="chat-hello">Hi{firstName ? ` ${firstName}` : ""}. Ask me about your plan, your deals or a client. I work only with your own HubSpot records, and I change nothing until you confirm.</p>
+            <p className="chat-hello">
+              {viewAs
+                ? `You're viewing as ${viewAs.name ?? viewAs.email}. Ask about their plan, deals or clients. In this view I only look things up and change nothing.`
+                : `Hi${firstName ? ` ${firstName}` : ""}. Ask me about your plan, your deals or a client. I work only with your own HubSpot records, and I change nothing until you confirm.`}
+            </p>
             <div className="starters">
-              {STARTERS.map((s) => (
+              {(viewAs ? VIEW_AS_STARTERS : STARTERS).map((s) => (
                 <button key={s} type="button" className="starter" onClick={() => send(s)}>{s}</button>
               ))}
             </div>

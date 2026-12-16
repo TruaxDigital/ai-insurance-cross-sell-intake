@@ -2,9 +2,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HubSpotError, type CrmRecord, type HubSpotApi } from "@/lib/hubspot";
 
 const queue: any[] = [];
+const sent: any[] = [];
 vi.mock("@anthropic-ai/sdk", () => ({
   default: class {
-    beta = { messages: { create: async () => queue.shift() } };
+    beta = {
+      messages: {
+        create: async (args: any) => {
+          sent.push(args);
+          return queue.shift();
+        },
+      },
+    };
   },
 }));
 vi.mock("@/lib/book/service", () => ({ getScorecard: async () => null, getTodayList: async () => ({ dates: [], stale: [], untouched: [] }) }));
@@ -71,6 +79,7 @@ beforeEach(() => {
   process.env.NEXTAUTH_SECRET = "test-secret";
   process.env.ANTHROPIC_API_KEY = "test";
   queue.length = 0;
+  sent.length = 0;
 });
 
 describe("proposal tokens", () => {
@@ -224,5 +233,30 @@ describe("chat returns proposals, never writes", () => {
     );
     const res = await chat({ email: "pat@getcertain.ca", ownerId: "111", ownerName: "Pat", api, now }, [], "Add notes", false);
     expect(res.proposals).toHaveLength(5);
+  });
+
+  it("is read-only when an admin views as the producer: no propose tools, and a stray call is refused", async () => {
+    const { api, updates, created } = fake();
+    queue.push(
+      { stop_reason: "tool_use", content: [{ type: "tool_use", id: "t1", name: "propose_lead_status", input: { contact_id: "1", lead_status: "Attempted to Contact" } }], usage: { input_tokens: 1, output_tokens: 1 } },
+      { stop_reason: "end_turn", content: [{ type: "text", text: "I can't change that in this view." }], usage: { input_tokens: 1, output_tokens: 1 } },
+    );
+    const viewer = { email: "aaron@getcertain.ca", readOnly: true as const };
+    const res = await chat({ email: "pat@getcertain.ca", ownerId: "111", ownerName: "Pat", api, now, viewer }, [], "Mark Zz as attempted", false);
+    expect(sent[0].tools.some((t: any) => t.name.startsWith("propose_"))).toBe(false);
+    expect(sent[0].tools.length).toBeGreaterThan(0);
+    expect(JSON.stringify(sent[0].messages[0])).toContain("Admin aaron@getcertain.ca is viewing as this producer");
+    const result = sent[1].messages.at(-1).content[0];
+    expect(result.is_error).toBe(true);
+    expect(res.proposals).toHaveLength(0);
+    expect(updates).toHaveLength(0);
+    expect(created).toHaveLength(0);
+  });
+
+  it("offers propose tools in the producer's own view", async () => {
+    const { api } = fake();
+    queue.push({ stop_reason: "end_turn", content: [{ type: "text", text: "Hi." }], usage: { input_tokens: 1, output_tokens: 1 } });
+    await chat({ email: "pat@getcertain.ca", ownerId: "111", ownerName: "Pat", api, now }, [], "Hi", false);
+    expect(sent[0].tools.some((t: any) => t.name.startsWith("propose_"))).toBe(true);
   });
 });

@@ -19,6 +19,8 @@ export interface BuddyContext {
   now: Date;
   /** The record open on screen, already checked to be this producer's. */
   inView?: { objectType: "deals" | "contacts"; recordId: string; name: string } | null;
+  /** Set when an admin views as this producer: lookups only, no change proposals. */
+  viewer?: { email: string; readOnly: true } | null;
 }
 
 type Tool = Anthropic.Beta.BetaTool;

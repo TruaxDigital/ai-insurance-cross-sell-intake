@@ -96,13 +96,20 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
     ? ` Record in view: ${ctx.inView.objectType === "deals" ? "deal" : "contact"} ${ctx.inView.recordId} ${JSON.stringify(ctx.inView.name.slice(0, 120))}.`
     : "";
 
+  // An admin viewing as a producer gets lookups only. Buddy is told so it doesn't offer changes.
+  const readOnly = Boolean(ctx.viewer?.readOnly);
+  const viewing = readOnly
+    ? ` Admin ${ctx.viewer!.email} is viewing as this producer. Read only: you can look things up but can't propose changes, so don't offer any.`
+    : "";
+  const tools = readOnly ? READ_TOOLS : [...READ_TOOLS, ...PROPOSE_TOOLS];
+
   const messages: Anthropic.Beta.BetaMessageParam[] = trimHistory(history).map((t) => ({ role: t.role, content: t.text }));
   if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
   messages.push({
     role: "user",
     content: [
       // Context that changes per producer and day sits in the user turn, after the cached prefix.
-      { type: "text", text: `[Signed in: ${who}. Today in Toronto: ${date}.${inView}]` },
+      { type: "text", text: `[Signed in: ${who}. Today in Toronto: ${date}.${inView}${viewing}]` },
       { type: "text", text: message.slice(0, MAX_MESSAGE_CHARS) },
     ],
   });
@@ -118,7 +125,7 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
       model,
       max_tokens: deep ? 8000 : 3000,
       system: SYSTEM,
-      tools: [...READ_TOOLS, ...PROPOSE_TOOLS],
+      tools,
       // On the last round, no more lookups: answer with what is already known.
       tool_choice: lastRound ? { type: "none" } : { type: "auto" },
       messages,
@@ -153,6 +160,7 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
         try {
           const input = (call.input ?? {}) as Record<string, unknown>;
           if (propose.has(call.name)) {
+            if (readOnly) return { type: "tool_result", tool_use_id: call.id, content: "Read only: an admin is viewing as this producer.", is_error: true };
             // Reserve the slot before any await: these calls run in parallel.
             if (slots >= MAX_PROPOSALS) return { type: "tool_result", tool_use_id: call.id, content: `Limit of ${MAX_PROPOSALS} changes per message reached. Ask the producer to confirm these first.`, is_error: true };
             slots++;
