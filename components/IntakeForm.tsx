@@ -6,6 +6,7 @@ import { submissionSchema, flattenIssues, type SubmitResponse } from "@/lib/sche
 import { Icon } from "./Icon";
 import { BrokerBuddy } from "./BrokerBuddy";
 import { WordsPanel } from "./WordsPanel";
+import { ClientSearch, type PickedContact } from "./ClientSearch";
 
 type DateMode = "exact" | "month";
 
@@ -36,6 +37,8 @@ interface Draft {
   clientName: string;
   clientEmail: string;
   clientCompany: string;
+  /** Set when the client was picked from HubSpot. Display only: submit matches by email. */
+  matched?: { id: string; name: string; email: string } | null;
   rows: Record<LobKey, RowState>;
 }
 
@@ -50,6 +53,15 @@ const blankDraft = (): Draft => ({
 });
 
 const DRAFT_KEY = "aio-cross-sell-draft-v1";
+
+type Step = 1 | 2 | 3;
+const STEPS: { n: Step; label: string }[] = [
+  { n: 1, label: "Client" },
+  { n: 2, label: "Lines" },
+  { n: 3, label: "Review and send" },
+];
+const CLIENT_KEYS = ["clientName", "clientEmail", "clientCompany", "producerEmail"];
+const stepOf = (key: string): Step => (CLIENT_KEYS.includes(key) ? 1 : 2);
 
 export interface IntakeFormProps {
   producerEmail: string;
@@ -74,6 +86,8 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const [jsonText, setJsonText] = useState("");
+  const [step, setStep] = useState<Step>(1);
+  const formRef = useRef<HTMLFormElement>(null);
 
   // Restore and autosave the draft so a reload or a dropped call loses nothing.
   useEffect(() => {
@@ -197,11 +211,17 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
     const { payload, errs } = validate();
     setErrors(errs);
     if (Object.keys(errs).length) {
+      setStep(stepOf(Object.keys(errs)[0]));
       requestAnimationFrame(() => {
         const first = document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]');
         first?.focus();
         first?.scrollIntoView({ block: "center", behavior: "smooth" });
       });
+      return;
+    }
+    // Sending always passes through the review step first.
+    if (step !== 3) {
+      goTo(3);
       return;
     }
     setBusy(true);
@@ -216,7 +236,11 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
       const body = (await res.json().catch(() => null)) as SubmitResponse | null;
       if (!body) throw new Error(`Server returned ${res.status}`);
       setResult(body);
-      if (body.fieldErrors) setErrors(body.fieldErrors);
+      if (body.fieldErrors) {
+        setErrors(body.fieldErrors);
+        const k = Object.keys(body.fieldErrors)[0];
+        if (k) setStep(stepOf(k));
+      }
       if (!body.contact) {
         setJsonText(JSON.stringify(payload, null, 2));
       }
@@ -229,7 +253,55 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
     }
   }
 
+  function goTo(n: Step) {
+    setStep(n);
+    setAttempted(false);
+    setErrors({});
+    requestAnimationFrame(() => {
+      const h = document.getElementById(`step-${n}-h`);
+      h?.focus();
+      h?.scrollIntoView({ block: "start", behavior: "smooth" });
+    });
+  }
+
+  /** Next checks only this step's fields, so errors further on don't block the producer. */
+  function next() {
+    const { errs } = validate();
+    const here = Object.fromEntries(Object.entries(errs).filter(([k]) => stepOf(k) === step));
+    if (Object.keys(here).length) {
+      setAttempted(true);
+      setErrors(errs);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus());
+      return;
+    }
+    goTo(Math.min(3, step + 1) as Step);
+  }
+
+  // Ctrl or Cmd + Enter: next step, or send from the review step.
+  // Plain Enter in a field on steps 1 and 2: next step, never send.
+  function onFormKey(e: React.KeyboardEvent) {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    const t = e.target as HTMLElement;
+    if (t.closest("dialog")) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod) {
+      e.preventDefault();
+      if (step < 3) next();
+      else formRef.current?.requestSubmit();
+      return;
+    }
+    if (step < 3 && t instanceof HTMLInputElement) {
+      e.preventDefault();
+      next();
+    }
+  }
+
+  function pickClient(c: PickedContact) {
+    setDraft((d) => ({ ...d, clientName: c.name === c.email ? "" : c.name, clientEmail: c.email, clientCompany: c.company, matched: { id: c.id, name: c.name, email: c.email } }));
+  }
+
   function startNew() {
+    setStep(1);
     setDraft(blankDraft());
     setResult(null);
     setNetError(null);
@@ -252,14 +324,40 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
   const done = !!result?.contact;
 
   return (
-    <form className="layout" onSubmit={submit} noValidate>
+    <form className="layout" onSubmit={submit} noValidate ref={formRef} onKeyDown={onFormKey}>
       <div style={{ display: "grid", gap: 24, minWidth: 0 }}>
-        <section className="card" aria-labelledby="who-h">
+        <nav aria-label="Intake steps">
+          <ol className="stepper">
+            {STEPS.map((s) => (
+              <li key={s.n} data-state={s.n === step ? "current" : s.n < step ? "done" : "todo"}>
+                <button type="button" onClick={() => (s.n < step ? goTo(s.n) : s.n === step + 1 ? next() : undefined)}
+                  aria-current={s.n === step ? "step" : undefined} disabled={s.n > step + 1}>
+                  <span className="stepper-n" aria-hidden="true">{s.n < step ? <Icon name="check" size={16} /> : s.n}</span>
+                  <span>{s.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        {step === 1 && (
+        <section className="card" aria-labelledby="step-1-h">
           <div className="section-head">
             <span className="step" aria-hidden="true">1</span>
-            <h2 id="who-h">Who are you talking to?</h2>
+            <h2 id="step-1-h" tabIndex={-1}>Who are you talking to?</h2>
           </div>
-          <p className="section-sub">New lead or current client, same form. We match on email so nobody gets duplicated.</p>
+          <p className="section-sub">Find them in HubSpot, or type the details for someone new. We match on email so nobody gets duplicated.</p>
+          <ClientSearch onPick={pickClient} inputId="client-search" />
+          {draft.matched && draft.matched.email === draft.clientEmail && (
+            <p className="matched" role="status">
+              <Icon name="check" size={16} /> Matched to {draft.matched.name} in HubSpot. New lines attach to that contact.
+              <button type="button" className="btn-quiet" onClick={() => {
+                setDraft((d) => ({ ...d, matched: null, clientName: "", clientEmail: "", clientCompany: "" }));
+                requestAnimationFrame(() => document.getElementById("client-search")?.focus());
+              }}>Clear</button>
+            </p>
+          )}
+          <p className="or-type">Or type the details</p>
           <div className="grid-2">
             <TextField id="clientName" label="Client name" value={draft.clientName} autoComplete="off"
               onChange={(v) => setDraft((d) => ({ ...d, clientName: v }))} error={errors.clientName} />
@@ -271,12 +369,18 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
             <TextField id="producerEmail" label="Your email" value={producerEmail} readOnly
               help="From your sign-in. Deals and reporting credit you." onChange={() => {}} />
           </div>
+          <div className="step-nav">
+            <button type="button" className="btn btn-primary" onClick={next}>Next: lines <Icon name="arrowRight" /></button>
+            <span className="help">Ctrl Enter</span>
+          </div>
         </section>
+        )}
 
-        <section className="card" aria-labelledby="lob-h">
+        {step === 2 && (
+        <section className="card" aria-labelledby="step-2-h">
           <div className="section-head">
             <span className="step" aria-hidden="true">2</span>
-            <h2 id="lob-h">What do they have?</h2>
+            <h2 id="step-2-h" tabIndex={-1}>What does {draft.clientName.trim().split(" ")[0] || "the client"} have?</h2>
           </div>
           <p className="section-sub">Tick every line they carry. A renewal month is enough. You can log a line even if they are happy where they are.</p>
           {errors.lines && <p className="err" role="alert" data-invalid="true" tabIndex={-1}><Icon name="warning" size={16} />{errors.lines}</p>}
@@ -289,7 +393,43 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
             ))}
           </div>
           <datalist id="carrier-list">{carriers.map((c) => <option key={c} value={c} />)}</datalist>
+          <div className="step-nav">
+            <button type="button" className="btn btn-secondary" onClick={() => goTo(1)}>Back</button>
+            <button type="button" className="btn btn-primary" onClick={next}>Next: review <Icon name="arrowRight" /></button>
+            <span className="help">Ctrl Enter</span>
+          </div>
         </section>
+        )}
+
+        {step === 3 && (
+        <section className="card" aria-labelledby="step-3-h">
+          <div className="section-head">
+            <span className="step" aria-hidden="true">3</span>
+            <h2 id="step-3-h" tabIndex={-1}>Review and send</h2>
+          </div>
+          <p className="section-sub">Check the client and the lines, then send. Ctrl Enter sends.</p>
+          <dl className="review-client">
+            <div><dt>Client</dt><dd>{draft.clientName || "Not set"}</dd></div>
+            <div><dt>Email</dt><dd>{draft.clientEmail || "Not set"}</dd></div>
+            <div><dt>Company</dt><dd>{draft.clientCompany || "None"}</dd></div>
+            <div><dt>HubSpot</dt><dd>{draft.matched && draft.matched.email === draft.clientEmail ? "Existing contact" : "Matched by email when sent"}</dd></div>
+          </dl>
+          <button type="button" className="btn-quiet" onClick={() => goTo(1)}>Edit client</button>
+          <ul className="review-lines">
+            {onLines.map((d) => {
+              const r = draft.rows[d.key];
+              const when = r.dateMode === "exact" ? r.exactDate : r.renewalMonth;
+              return (
+                <li key={d.key}>
+                  <span className="review-lob">{d.isOther ? r.otherLabel.trim() || d.label : d.label}</span>
+                  <span className="review-meta">{[r.carrier, when ? `X-date ${when}` : "No X-date", isDeal(d) ? "Deal" : "Task"].filter(Boolean).join(" · ")}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="btn-quiet" onClick={() => goTo(2)}>Edit lines</button>
+        </section>
+        )}
       </div>
 
       <aside className="rail" aria-label="Call helper and submission">
@@ -330,7 +470,7 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
                 </button>
               ) : (
                 <button type="submit" className="btn btn-primary" aria-disabled={busy} aria-describedby="submit-hint">
-                  {busy ? <><span className="spinner" aria-hidden="true" /> Sending to HubSpot</> : <>Send to HubSpot <Icon name="arrowRight" /></>}
+                  {busy ? <><span className="spinner" aria-hidden="true" /> Sending to HubSpot</> : step === 3 ? <>Send to HubSpot <Icon name="arrowRight" /></> : <>Review and send <Icon name="arrowRight" /></>}
                 </button>
               )}
               <button type="button" className="btn btn-secondary" onClick={copyJson}>
