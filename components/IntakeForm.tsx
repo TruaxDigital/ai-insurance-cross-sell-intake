@@ -325,7 +325,7 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
 
   return (
     <form className="layout" onSubmit={submit} noValidate ref={formRef} onKeyDown={onFormKey}>
-      <div style={{ display: "grid", gap: 24, minWidth: 0 }}>
+      <div className="intake-col">
         <nav aria-label="Intake steps">
           <ol className="stepper">
             {STEPS.map((s) => (
@@ -339,6 +339,19 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
             ))}
           </ol>
         </nav>
+
+        <div className="intake-meta">
+          <p className="tally-strip" aria-live="polite">
+            <span><b className="num">{tally.lines}</b> {tally.lines === 1 ? "line" : "lines"}</span>
+            <span data-hot={tally.xdates ? "" : undefined}><b className="num">{tally.xdates}</b> {tally.xdates === 1 ? "X-date" : "X-dates"}</span>
+            <span><b className="num">{tally.deals}</b> {tally.deals === 1 ? "deal" : "deals"}</span>
+            <span><b className="num">{tally.tasks}</b> {tally.tasks === 1 ? "task" : "tasks"}</span>
+          </p>
+          <div className="intake-tools">
+            <button type="button" className="btn-quiet" onClick={clearForm}>{confirmClear ? "Click again to clear" : "Clear form"}</button>
+          </div>
+          <WordsPanel />
+        </div>
 
         {step === 1 && (
         <section className="card" aria-labelledby="step-1-h">
@@ -370,8 +383,8 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
               help="From your sign-in. Deals and reporting credit you." onChange={() => {}} />
           </div>
           <div className="step-nav">
-            <button type="button" className="btn btn-primary" onClick={next}>Next: lines <Icon name="arrowRight" /></button>
             <span className="help">Ctrl Enter</span>
+            <button type="button" className="btn btn-primary" onClick={next}>Next: lines <Icon name="arrowRight" /></button>
           </div>
         </section>
         )}
@@ -395,8 +408,8 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
           <datalist id="carrier-list">{carriers.map((c) => <option key={c} value={c} />)}</datalist>
           <div className="step-nav">
             <button type="button" className="btn btn-secondary" onClick={() => goTo(1)}>Back</button>
-            <button type="button" className="btn btn-primary" onClick={next}>Next: review <Icon name="arrowRight" /></button>
             <span className="help">Ctrl Enter</span>
+            <button type="button" className="btn btn-primary" onClick={next}>Next: review <Icon name="arrowRight" /></button>
           </div>
         </section>
         )}
@@ -428,68 +441,49 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
             })}
           </ul>
           <button type="button" className="btn-quiet" onClick={() => goTo(2)}>Edit lines</button>
-        </section>
-        )}
-      </div>
-
-      <aside className="rail" aria-label="Call helper and submission">
-        <WordsPanel />
-
-        <section className="card" aria-labelledby="sum-h">
-          <h2 id="sum-h">This submission</h2>
-          <div className="tally" aria-live="polite">
-            <div className="tile"><b>{tally.lines}</b><span>Lines logged</span></div>
-            <div className={`tile${tally.xdates ? " hot" : ""}`}><b>{tally.xdates}</b><span>X-dates</span></div>
-            <div className="tile"><b>{tally.deals}</b><span>Deals</span></div>
-            <div className="tile"><b>{tally.tasks}</b><span>Tasks</span></div>
-          </div>
-
-          {tally.lines === 0 && !result && !busy && (
-            <div className="buddy-note">
-              <BrokerBuddy size={44} />
-              <p>Nothing logged yet. Tick every line the client carries, even the ones they&apos;re happy with.</p>
-            </div>
-          )}
-          {busy && (
-            <div className="buddy-note" role="status">
-              <BrokerBuddy size={44} animated />
-              <p>Sending to HubSpot. Hang tight.</p>
-            </div>
-          )}
-
-          <div ref={resultRef} tabIndex={-1} aria-live="polite" style={{ outline: "none" }}>
-            {netError && <p className="banner bad" role="alert"><Icon name="warning" size={18} />{netError}</p>}
-            {result && <Results result={result} />}
-          </div>
-
-          <div className="actions-sticky">
-            <div className="btn-row">
-              {done ? (
-                <button type="button" className="btn btn-primary" onClick={startNew}>
-                  <Icon name="refresh" /> Start the next client
-                </button>
-              ) : (
+          {!done && (
+            <>
+              <div className="step-nav">
+                <button type="button" className="btn btn-secondary" onClick={() => goTo(2)}>Back</button>
                 <button type="submit" className="btn btn-primary" aria-disabled={busy} aria-describedby="submit-hint">
-                  {busy ? <><span className="spinner" aria-hidden="true" /> Sending to HubSpot</> : step === 3 ? <>Send to HubSpot <Icon name="arrowRight" /></> : <>Review and send <Icon name="arrowRight" /></>}
+                  {busy ? <><span className="spinner" aria-hidden="true" /> Sending to HubSpot</> : <>Send to HubSpot <Icon name="arrowRight" /></>}
                 </button>
-              )}
-              <button type="button" className="btn btn-secondary" onClick={copyJson}>
-                <Icon name="clipboard" /> Copy as JSON
-              </button>
-            </div>
-            <p className="copy-status" role="status" data-failed={copyMsg?.failed ? "" : undefined}>{copyMsg?.text}</p>
-            {!done && (
+              </div>
               <p className="submit-hint" id="submit-hint">
                 Commercial lines become deals for you or the producer you pick from that team. Home and Personal Auto go to the personal lines pipeline. A note with the whole list lands on the client&apos;s contact record.
               </p>
-            )}
-            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap" }}>
-              <button type="button" className="btn-quiet" onClick={openJson}>View JSON</button>
-              <button type="button" className="btn-quiet" onClick={clearForm}>{confirmClear ? "Click again to clear" : "Clear form"}</button>
-            </div>
-          </div>
+            </>
+          )}
         </section>
-      </aside>
+        )}
+
+        {busy && (
+          <div className="buddy-note card" role="status">
+            <BrokerBuddy size={44} animated />
+            <p>Sending to HubSpot. Hang tight.</p>
+          </div>
+        )}
+
+        <div ref={resultRef} tabIndex={-1} aria-live="polite" className="intake-result" style={{ outline: "none" }}>
+          {netError && <p className="banner bad" role="alert"><Icon name="warning" size={18} />{netError}</p>}
+          {result && <Results result={result} />}
+          {(netError || (result && (!result.contact || result.lines.some((l) => l.status === "error")))) && (
+            <div className="btn-row">
+              <button type="button" className="btn btn-secondary" onClick={copyJson}>
+                <Icon name="clipboard" /> Copy as JSON
+              </button>
+              <button type="button" className="btn-quiet" onClick={openJson}>View JSON</button>
+            </div>
+          )}
+          {copyMsg && <p className="copy-status" role="status" data-failed={copyMsg.failed ? "" : undefined}>{copyMsg.text}</p>}
+          {done && (
+            <button type="button" className="btn btn-primary" onClick={startNew}>
+              <Icon name="refresh" /> Start the next client
+            </button>
+          )}
+        </div>
+      </div>
+
 
       <dialog ref={dialogRef} className="json" aria-labelledby="json-h">
         <div className="dlg-head">
