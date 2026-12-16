@@ -1,0 +1,20 @@
+/** Main destinations, shared by the sidebar, the tablet bar and the command bar. */
+export type NavKey = "intake" | "book" | "buddy" | "report";
+
+export interface NavItem {
+  key: NavKey;
+  href: string;
+  label: string;
+  /** Short label for the tablet bottom bar. */
+  short: string;
+  icon: string;
+  /** Words the command bar also matches on. */
+  keywords: string;
+}
+
+export const NAV: NavItem[] = [
+  { key: "intake", href: "/", label: "New intake", short: "Intake", icon: "pencil", keywords: "log lines x-date cross-sell client submit" },
+  { key: "book", href: "/book", label: "My book", short: "Book", icon: "chart", keywords: "plan scorecard targets today list deals leads" },
+  { key: "buddy", href: "/buddy", label: "Ask Buddy", short: "Buddy", icon: "chat", keywords: "broker buddy chat assistant question" },
+  { key: "report", href: "/report", label: "Industry report", short: "Report", icon: "doc", keywords: "pdf prospect industry report" },
+];

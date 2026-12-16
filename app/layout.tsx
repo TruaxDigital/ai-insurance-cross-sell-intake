@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Roboto } from "next/font/google";
+import { Roboto, Roboto_Condensed } from "next/font/google";
 import "./globals.css";
 
 const roboto = Roboto({ subsets: ["latin"], weight: ["300", "400", "500", "700"], display: "swap", variable: "--font-roboto" });
+// Display face for page titles only: the brand's web stand-in for Trade Gothic Bold No.2.
+const condensed = Roboto_Condensed({ subsets: ["latin"], weight: ["700"], display: "swap", variable: "--font-condensed" });
 
 export const metadata: Metadata = {
   title: "Cross-Sell Intake | Ai Insurance Organization",
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-CA" className={roboto.variable}>
+    <html lang="en-CA" className={`${roboto.variable} ${condensed.variable}`}>
       <body style={{ fontFamily: "var(--font-roboto), Roboto, 'Helvetica Neue', Arial, sans-serif" }}>{children}</body>
     </html>
   );

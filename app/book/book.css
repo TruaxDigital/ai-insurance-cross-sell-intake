@@ -43,3 +43,4 @@
 .csv-box { width: 100%; min-height: 200px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .btn-on-dark { background: var(--white); color: var(--navy-500); text-decoration: none; display: inline-flex; align-items: center; }
 .btn-on-dark:hover { background: var(--canvas); }
+.hero .btn-on-dark { background: var(--white); color: var(--navy-500); box-shadow: inset 0 0 0 1.5px var(--navy-500); }
