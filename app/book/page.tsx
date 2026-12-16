@@ -3,9 +3,10 @@ import { getStaffSession } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
 import { BrokerBuddy } from "@/components/BrokerBuddy";
 import { RefreshButton } from "@/components/book/RefreshButton";
-import { isBookAdmin, leadWindowHours, staleDays } from "@/lib/book/config";
+import { leadWindowHours, staleDays } from "@/lib/book/config";
 import { getBook } from "@/lib/book/service";
-import { targetOwners } from "@/lib/book/store";
+import { resolveViewer } from "@/lib/book/viewer";
+import { shellView } from "@/lib/shell/view";
 import type { Metric, MetricLine } from "@/lib/book/scorecard";
 import { describeError, recordUrl } from "@/lib/hubspot";
 import { BookWork, type WorkRow, type WorkTab } from "@/components/book/BookWork";
@@ -94,9 +95,10 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const session = await getStaffSession();
   if (!session) redirect("/signin");
   const me = session.user!.email!.toLowerCase();
-  const admin = isBookAdmin(me);
-  const { as } = await searchParams;
-  const who = admin && as ? as.toLowerCase() : me;
+  // Admins pick a producer in the shell (?as=). Everyone else sees their own book.
+  const viewer = resolveViewer(me, (await searchParams).as);
+  const { admin, viewingOther } = viewer;
+  const who = viewer.subject;
 
   let error: string | null = null;
   let book: Awaited<ReturnType<typeof getBook>> | null = null;
@@ -105,36 +107,28 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   } catch (e) {
     error = describeError(e);
   }
-  const owners = admin ? await targetOwners().catch(() => []) : [];
-  const viewingOther = who !== me;
+  const view = await shellView(viewer);
   const first = book?.ownerName?.split(" ")[0];
-  // Buddy only sees the signed-in producer's records, so no dock on someone else's book.
-  const showDock = !!book?.inHubSpot && !viewingOther;
+  // On someone else's book the dock runs Buddy read-only, as that producer.
+  const showDock = !!book?.inHubSpot;
+  const dockAs = viewingOther ? { email: who, name: book?.ownerName ?? null } : null;
 
   return (
     <>
-      <TopBar email={me} current="book" />
+      <TopBar email={me} current="book" view={view} />
       <div className="hero">
         <div className="hero-inner book-hero">
           <div>
             <h1>{viewingOther ? `${book?.ownerName ?? who}'s book` : <>Your plan, <em>today</em>.</>}</h1>
             <p>Numbers logged in HubSpot against your {book?.scorecard?.year ?? ""} targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
           </div>
-          {!viewingOther && <a className="btn btn-on-dark btn-small" href="/buddy">Ask Broker Buddy</a>}
+          <a className="btn btn-on-dark btn-small" href={viewingOther ? `/buddy?as=${encodeURIComponent(who)}` : "/buddy"}>Ask Broker Buddy</a>
         </div>
       </div>
       <div className="book-wrap" data-dock={showDock || undefined}>
       <main className="book">
         {admin && (
-          <form className="card admin-bar" method="get">
-            <label htmlFor="as" className="legend">View a producer</label>
-            <select id="as" name="as" className="input" defaultValue={viewingOther ? who : ""}>
-              <option value="">My own book</option>
-              {owners.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-            <button className="btn btn-secondary btn-small" type="submit">Show</button>
-            <a className="btn-quiet" href="/book/targets">Manage targets</a>
-          </form>
+          <p className="admin-links"><a className="btn-quiet" href="/book/targets">Manage targets</a></p>
         )}
 
         {error && <p className="banner bad" role="alert">Couldn&apos;t load the book. {error}</p>}
@@ -182,11 +176,11 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         {book?.inHubSpot && book.today && (
           <section className="card" aria-labelledby="td">
             <h2 id="td">Work queue</h2>
-            <BookWork tabs={workTabs(book.today)} allowBuddy={!viewingOther} />
+            <BookWork tabs={workTabs(book.today)} allowBuddy as={viewingOther ? who : null} />
           </section>
         )}
       </main>
-      {showDock && <BuddyDock firstName={first ?? null} />}
+      {showDock && <BuddyDock firstName={first ?? null} viewAs={dockAs} />}
       </div>
     </>
   );

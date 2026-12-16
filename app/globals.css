@@ -466,3 +466,37 @@ dialog.json[open] { animation: pop 220ms var(--ease-out); }
 .review-lines li { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--grey-300); }
 .review-lob { font-weight: 700; color: var(--miller-darkest); }
 .review-meta { font-size: 14px; color: var(--grey-900); }
+
+/* Admin "view as producer": picker in the sidebar (laptop) or a light bar
+   under the top bar (tablet), and a read-only strip while viewing someone. */
+.viewas { display: grid; gap: 6px; padding: 8px 12px 12px; }
+.viewas label { font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+.viewas-row { display: flex; gap: 8px; }
+.viewas select { flex: 1; min-width: 0; min-height: 44px; border-radius: var(--r-input); padding: 0 10px; font: inherit; font-size: 14px; }
+.viewas button { min-height: 44px; padding: 0 14px; border-radius: var(--r-input); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.sb-viewas { border-bottom: 1px solid var(--on-dark-12); margin-bottom: 4px; }
+.sb-viewas label { color: var(--grey-500); }
+.sb-viewas select { background: var(--on-dark-06); color: var(--white); border: 1px solid var(--on-dark-12); }
+.sb-viewas select option { color: var(--grey-900); background: var(--white); }
+.sb-viewas button { background: transparent; color: var(--white); border: 1.5px solid var(--white); }
+.sb-viewas button:hover { background: var(--on-dark-10); }
+.sb-viewas select:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--white); }
+.viewas-wrap { display: grid; gap: 12px; padding: 16px 24px 0; max-width: 1200px; margin: 0 auto; }
+.viewas-m { display: block; }
+.bar-viewas { padding: 12px 16px; background: var(--white); border: 1px solid var(--grey-300); border-radius: var(--r-card); }
+.bar-viewas label { color: var(--grey-900); }
+.bar-viewas select { background: var(--white); color: var(--grey-900); border: 1px solid var(--grey-300); }
+.bar-viewas select:focus-visible { outline: none; border-color: var(--navy-500); box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--navy-500); }
+.bar-viewas button { background: var(--navy-500); color: var(--white); border: 0; }
+.bar-viewas button:hover { background: var(--navy-700); }
+.viewas-strip {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 12px 16px; border-radius: var(--r-input); background: var(--navy-100); color: var(--navy-700); font-size: 14px;
+}
+.viewas-strip b { color: var(--miller-darkest); }
+.viewas-strip a { color: var(--navy-500); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+@media (min-width: 1024px) {
+  .viewas-m { display: none; }
+  .viewas-wrap { padding: 16px 32px 0; }
+  .viewas-wrap:not(:has(.viewas-strip)) { display: none; }
+}

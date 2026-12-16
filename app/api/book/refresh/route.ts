@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getStaffSession } from "@/lib/auth";
-import { isBookAdmin } from "@/lib/book/config";
+import { resolveViewer } from "@/lib/book/viewer";
 import { getBook } from "@/lib/book/service";
 import { readCache } from "@/lib/book/store";
 import { describeError } from "@/lib/hubspot";
@@ -14,9 +14,9 @@ const MIN_GAP_MS = 5 * 60 * 1000;
 export async function POST(req: Request) {
   const session = await getStaffSession();
   if (!session) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
-  const me = session.user!.email!.toLowerCase();
   const body = (await req.json().catch(() => ({}))) as { as?: string };
-  const who = body.as && isBookAdmin(me) ? body.as.toLowerCase() : me;
+  // Same rule as the pages: only admins, and only for a staff address.
+  const who = resolveViewer(session.user!.email!, body.as).subject;
   const cached = await readCache(who, "actuals").catch(() => null);
   if (cached && Date.now() - cached.refreshedAt.getTime() < MIN_GAP_MS) {
     return NextResponse.json({ ok: true, skipped: true, refreshedAt: cached.refreshedAt.toISOString() });

@@ -8,6 +8,8 @@ import { NextActions } from "@/components/today/NextActions";
 import { XdateLadder } from "@/components/today/XdateLadder";
 import { getStaffSession } from "@/lib/auth";
 import { getBook } from "@/lib/book/service";
+import { resolveViewer } from "@/lib/book/viewer";
+import { shellView } from "@/lib/shell/view";
 import { getNudges, type Nudge } from "@/lib/buddy/nudges";
 import { localParts } from "@/lib/book/time";
 import { describeError } from "@/lib/hubspot";
@@ -23,16 +25,21 @@ function greeting(now: Date) {
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ as?: string | string[] }> }) {
   const session = await getStaffSession();
   if (!session) redirect("/signin");
-  const email = session.user!.email!.toLowerCase();
+  // Admins can view a producer's Today with ?as=. Everyone else sees their own.
+  const viewer = resolveViewer(session.user!.email!, (await searchParams).as);
+  const email = viewer.subject;
   const now = new Date();
 
   let error: string | null = null;
   let book: Awaited<ReturnType<typeof getBook>> | null = null;
   let nudges: Nudge[] = [];
-  const [b, n] = await Promise.allSettled([getBook(email), getNudges(email, { limit: 8 })]);
+  const [b, n, view] = await Promise.all([
+    Promise.allSettled([getBook(email), getNudges(email, { limit: 8 })]),
+    shellView(viewer),
+  ]).then(([[b, n], v]) => [b, n, v] as const);
   if (b.status === "fulfilled") book = b.value;
   else error = describeError(b.reason);
   if (n.status === "fulfilled") nudges = n.value;
@@ -42,13 +49,14 @@ export default async function TodayPage() {
   const month = book?.scorecard?.periods[0]?.label ?? "";
   const dateLine = now.toLocaleDateString("en-CA", { weekday: "long", month: "long", day: "numeric", timeZone: "America/Toronto" });
   const { d } = localParts(now.getTime());
+  const briefAs = viewer.viewingOther ? { email, firstName: first } : null;
 
   return (
     <>
-      <TopBar email={email} current="today" />
+      <TopBar email={viewer.me} current="today" view={view} />
       <div className="hero">
         <div className="hero-inner">
-          <h1>{greeting(now)}{first ? `, ${first}` : ""}.</h1>
+          <h1>{viewer.viewingOther ? `${first ?? email}'s day.` : <>{greeting(now)}{first ? `, ${first}` : ""}.</>}</h1>
           <p>{dateLine}. Day {d} of the month.</p>
         </div>
       </div>
@@ -58,18 +66,22 @@ export default async function TodayPage() {
         {book && !book.inHubSpot && (
           <div className="buddy-note card">
             <BrokerBuddy size={48} />
-            <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to brief you on. You can still log a <a href="/intake">new intake</a>.</p>
+            {viewer.viewingOther ? (
+              <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to show.</p>
+            ) : (
+              <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to brief you on. You can still log a <a href="/intake">new intake</a>.</p>
+            )}
           </div>
         )}
 
         {book?.inHubSpot && (
           <>
-            <Suspense fallback={<BriefSkeleton />}>
-              <BriefCard email={email} input={{ firstName: first, tiles, nudges }} />
+            <Suspense fallback={<BriefSkeleton viewAs={briefAs} />}>
+              <BriefCard email={email} input={{ firstName: first, tiles, nudges }} viewAs={briefAs} />
             </Suspense>
             {tiles.length > 0 && <PaceTiles tiles={tiles} month={month} />}
             <div className="today-cols">
-              <NextActions nudges={nudges} />
+              <NextActions nudges={nudges} as={viewer.viewingOther ? email : null} />
               <XdateLadder dates={book.today?.dates ?? []} />
             </div>
           </>

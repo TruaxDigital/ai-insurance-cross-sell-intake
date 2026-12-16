@@ -4,6 +4,7 @@ import { TopBar } from "@/components/TopBar";
 import { BuddyChat } from "@/components/buddy/BuddyChat";
 import { resolveOwner } from "@/lib/book/service";
 import { resolveViewer } from "@/lib/book/viewer";
+import { shellView } from "@/lib/shell/view";
 import { MAX_MESSAGE_CHARS } from "@/lib/buddy/chat";
 import "./buddy.css";
 
@@ -18,18 +19,13 @@ export default async function BuddyPage({ searchParams }: { searchParams: Promis
   if (!session) redirect("/signin");
   // Admins can view as a producer with ?as=. Anyone else always gets their own view.
   const viewer = resolveViewer(session.user!.email!, as);
-  const owner = await resolveOwner(viewer.subject).catch(() => null);
+  const [owner, view] = await Promise.all([resolveOwner(viewer.subject).catch(() => null), shellView(viewer)]);
   const viewAs = viewer.viewingOther ? { email: viewer.subject, name: owner?.name ?? null } : null;
 
   return (
     <>
-      <TopBar email={viewer.me} current="buddy" />
+      <TopBar email={viewer.me} current="buddy" view={view} />
       <main className="buddy-page">
-        {viewAs && (
-          <p className="banner warn" role="status">
-            Viewing as {viewAs.name ?? viewAs.email}. Read only: Buddy looks things up but proposes no changes.
-          </p>
-        )}
         {owner ? (
           <BuddyChat key={viewer.subject} firstName={owner.name?.split(" ")[0] ?? null} initialMessage={initialMessage} viewAs={viewAs} />
         ) : (

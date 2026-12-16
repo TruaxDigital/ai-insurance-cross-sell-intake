@@ -17,9 +17,11 @@ function when(n: Nudge) {
   return `In ${n.daysOut}d`;
 }
 
-export const askHref = (prompt: string) => `/buddy?ask=${encodeURIComponent(prompt)}`;
+/** Ask-Buddy link. Carries the nudge prompt (record IDs only), plus ?as= in view-as. */
+export const askHref = (prompt: string, as?: string | null) =>
+  `/buddy?ask=${encodeURIComponent(prompt)}${as ? `&as=${encodeURIComponent(as)}` : ""}`;
 
-export function NextActions({ nudges }: { nudges: Nudge[] }) {
+export function NextActions({ nudges, as = null }: { nudges: Nudge[]; as?: string | null }) {
   return (
     <section className="card nba" aria-labelledby="nba-h">
       <div className="today-head">
@@ -27,13 +29,13 @@ export function NextActions({ nudges }: { nudges: Nudge[] }) {
         <span className="count num">{nudges.length}</span>
       </div>
       {!nudges.length ? (
-        <p className="help">Nothing needs you right now. New X-dates, quiet deals and fresh leads show up here.</p>
+        <p className="help">Nothing needs {as ? "them" : "you"} right now. New X-dates, quiet deals and fresh leads show up here.</p>
       ) : (
         <ol className="nba-list">
           {nudges.map((n) => {
             const k = KIND[n.kind];
             const due = when(n);
-            const href = n.action.type === "ask_buddy" ? askHref(n.action.prompt) : n.action.href;
+            const href = n.action.type === "ask_buddy" ? askHref(n.action.prompt, as) : n.action.href;
             return (
               <li key={n.id} className="nba-item" data-overdue={n.daysOut != null && n.daysOut < 0 ? "true" : undefined}>
                 <span className="nba-icon" aria-hidden="true"><Icon name={k.icon} size={20} /></span>
@@ -48,7 +50,8 @@ export function NextActions({ nudges }: { nudges: Nudge[] }) {
                   <p className="nba-reason">{n.reason}</p>
                   <p className="nba-source">{n.framework}</p>
                 </div>
-                <a className="btn btn-secondary btn-small nba-go" href={href}>{n.action.label}</a>
+                {/* Links that act (like building a report) act as the signed-in person, so they hide in view-as. */}
+                {(n.action.type === "ask_buddy" || !as) && <a className="btn btn-secondary btn-small nba-go" href={href}>{n.action.label}</a>}
               </li>
             );
           })}
