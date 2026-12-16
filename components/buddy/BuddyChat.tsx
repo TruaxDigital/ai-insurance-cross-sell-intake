@@ -110,9 +110,18 @@ export interface BuddyRecordContext {
   label?: string;
 }
 
-export function BuddyChat({ firstName, context = null }: { firstName: string | null; context?: BuddyRecordContext | null }) {
+export function BuddyChat({
+  firstName,
+  context = null,
+  initialMessage = "",
+}: {
+  firstName: string | null;
+  context?: BuddyRecordContext | null;
+  /** Prefills the input (for example from a suggestion). Never sent until the producer presses Send. */
+  initialMessage?: string;
+}) {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialMessage);
   const [deep, setDeep] = useState(false);
   const [busy, setBusy] = useState(false);
   const [allowance, setAllowance] = useState<Allowance | null>(null);
