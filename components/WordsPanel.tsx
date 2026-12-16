@@ -28,11 +28,9 @@ export function WordsPanel() {
   return (
     <details className="words">
       <summary>
-        <span>
-          Need the words?
-          <span className="sub">Five lines for a live call</span>
-        </span>
-        <span className="chev"><Icon name="chevronDown" /></span>
+        <Icon name="chat" size={18} />
+        <span>Need the words?</span>
+        <span className="chev"><Icon name="chevronDown" size={16} /></span>
       </summary>
       <div className="script">
         {SCRIPT.map((s) => (
