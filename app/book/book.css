@@ -77,7 +77,7 @@
 .work-table .pill { grid-row: auto; }
 .pill.warm { background: var(--navy-100); color: var(--navy-500); }
 .pill.calm { background: var(--grey-100); color: var(--grey-900); border: 1px solid var(--grey-300); }
-.row-btn { min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--navy-500); border-radius: var(--r-input); background: var(--white); color: var(--navy-500); font-size: 13px; font-weight: 700; }
+.row-btn { display: inline-flex; align-items: center; text-decoration: none; margin-left: 6px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--navy-500); border-radius: var(--r-input); background: var(--white); color: var(--navy-500); font-size: 13px; font-weight: 700; }
 .row-btn:hover { background: var(--canvas); }
 @media (max-width: 720px) {
   .work-table th:nth-child(3), .work-table td.detail, .work-table th:nth-child(4), .work-table td.num { display: none; }

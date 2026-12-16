@@ -176,7 +176,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         {book?.inHubSpot && book.today && (
           <section className="card" aria-labelledby="td">
             <h2 id="td">Work queue</h2>
-            <BookWork tabs={workTabs(book.today)} allowBuddy as={viewingOther ? who : null} />
+            <BookWork tabs={workTabs(book.today)} allowBuddy allowTicket={!viewingOther} as={viewingOther ? who : null} />
           </section>
         )}
       </main>
