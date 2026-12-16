@@ -3,6 +3,8 @@ import {
   MONTH_TO_HUBSPOT,
   CROSS_SELL_STATUS_INITIAL,
   LEAD_SOURCE,
+  DEAL_DIVISION,
+  DEAL_DEPARTMENT,
   type DealRoute,
   type LobDef,
 } from "./lobs";
@@ -263,10 +265,13 @@ export async function processSubmission(sub: Submission, deps: SubmitDeps): Prom
           pipeline: route.pipeline,
           dealstage: route.dealstage,
           line_of_business: def.hubspotLob!,
+          division: DEAL_DIVISION,
+          department: DEAL_DEPARTMENT,
           cross_sell_status: CROSS_SELL_STATUS_INITIAL,
           referring_producer_email: sub.producerEmail,
           quote_requested: line.quoteRequested ? "true" : "false",
         };
+        if (def.hubspotContactType) props.type_contact_ = def.hubspotContactType;
         if (owner.ownerId) props.hubspot_owner_id = owner.ownerId;
         if (matched) props.insurance_company = matched.value;
         if (line.premium !== "") props.estimated_premium = String(line.premium);

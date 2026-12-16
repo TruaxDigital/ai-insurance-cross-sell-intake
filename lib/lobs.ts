@@ -5,6 +5,14 @@
 
 export type LobKey = "EANDO" | "CGL" | "C_AU" | "HOME" | "AUTO" | "GLIF" | "OTHER";
 
+/** Values of the deal property type_contact_ this tool writes. Verified 2026-12-16. */
+export type HubspotContactType = "Commercial" | "Personal";
+
+/** Deal property division, same on every intake deal. Verified 2026-12-16. */
+export const DEAL_DIVISION = "Ai Insurance Organization";
+/** Deal property department, same on every intake deal. Verified 2026-12-16. */
+export const DEAL_DEPARTMENT = "Ai Insurance Organization";
+
 export interface DealRoute {
   pipeline: string;
   dealstage: string;
@@ -21,6 +29,11 @@ export interface LobDef {
   ask: string;
   /** Internal value of the HubSpot deal property line_of_business. Verified 2026-12-14. */
   hubspotLob: string | null;
+  /**
+   * Internal value of the deal property type_contact_ ("Type Contact (Revised)").
+   * "Commercial" shows as "Commercial Lead", "Personal" as "Personal Lead". Verified 2026-12-16.
+   */
+  hubspotContactType: HubspotContactType | null;
   /** Default task owner, by HubSpot owner name, for task-routed lines. */
   defaultTaskOwner?: "OTHER";
   /** Lines that always go to one specialist, whoever logs them. */
@@ -51,6 +64,7 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "Do you carry E&O on your business? Who's it with, and when does it renew?",
     hubspotLob: "EANDO",
+    hubspotContactType: "Commercial",
     team: "LOB - Errors and Omissions",
     dealRoute: COMMERCIAL_ROUTE,
   },
@@ -60,6 +74,7 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "What's your CGL limit, who's it with, and roughly when does it come up for renewal?",
     hubspotLob: "CGL",
+    hubspotContactType: "Commercial",
     team: "LOB - General Liability",
     dealRoute: COMMERCIAL_ROUTE,
   },
@@ -69,6 +84,7 @@ export const LOB_DEFS: LobDef[] = [
     dealEligible: true,
     ask: "How many units on the fleet policy, who's it with, and when's the renewal?",
     hubspotLob: "C/AU",
+    hubspotContactType: "Commercial",
     team: "LOB - Commercial Auto",
     dealRoute: COMMERCIAL_ROUTE,
   },
@@ -79,6 +95,7 @@ export const LOB_DEFS: LobDef[] = [
     flag: "Personal pipeline, Cross-Sell Opportunity",
     ask: "Do you own your home? Who's it insured with right now?",
     hubspotLob: "HOME",
+    hubspotContactType: "Personal",
     fixedOwner: "PERSONAL",
     dealRoute: PERSONAL_ROUTE,
   },
@@ -89,6 +106,7 @@ export const LOB_DEFS: LobDef[] = [
     flag: "Personal pipeline, Cross-Sell Opportunity",
     ask: "What's on your personal auto policy, and when does it renew?",
     hubspotLob: "AUTO",
+    hubspotContactType: "Personal",
     fixedOwner: "PERSONAL",
     dealRoute: PERSONAL_ROUTE,
   },
@@ -100,6 +118,7 @@ export const LOB_DEFS: LobDef[] = [
     flag: "Group and Life, goes to the group benefits lead",
     ask: "Do you offer group benefits to your team? Who runs that plan?",
     hubspotLob: "GLIF",
+    hubspotContactType: "Commercial",
     fixedOwner: "GLIF",
   },
   {
@@ -110,6 +129,7 @@ export const LOB_DEFS: LobDef[] = [
     flag: "Routes as a task for manual review",
     ask: "Anything else on the account I should know about? Bonds, umbrella, specialty lines?",
     hubspotLob: null,
+    hubspotContactType: null,
     defaultTaskOwner: "OTHER",
   },
 ];
