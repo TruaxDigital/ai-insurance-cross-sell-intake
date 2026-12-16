@@ -5,6 +5,7 @@ import { hubspot, describeError } from "@/lib/hubspot";
 import { resolveOwner } from "@/lib/book/service";
 import { BuddyError, chat, MAX_HISTORY_TURNS, MAX_MESSAGE_CHARS } from "@/lib/buddy/chat";
 import { recordInView } from "@/lib/buddy/proposals";
+import { resolveViewer } from "@/lib/book/viewer";
 import { addTokens, getAllowance, reserve } from "@/lib/buddy/usage";
 
 export const runtime = "nodejs";
@@ -21,6 +22,8 @@ const Body = z.object({
   context: z
     .object({ objectType: z.enum(["deals", "contacts"]), recordId: z.string().regex(/^\d{1,20}$/), label: z.string().max(200).optional() })
     .nullish(),
+  /** Admins only: the producer to view as. Ignored for everyone else. */
+  as: z.string().max(200).nullish(),
 });
 
 async function me() {
@@ -44,13 +47,19 @@ export async function POST(req: Request) {
   if (!email) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Message missing or too long." }, { status: 400 });
-  const { message, history, deep, context } = parsed.data;
+  const { message, history, deep, context, as } = parsed.data;
+  const viewer = resolveViewer(email, as);
+  const subject = viewer.subject;
 
-  const owner = await resolveOwner(email).catch(() => null);
+  const owner = await resolveOwner(subject).catch(() => null);
   if (!owner) {
-    return NextResponse.json({ error: "Buddy works from your HubSpot records, and this account isn't a HubSpot owner." }, { status: 403 });
+    const error = viewer.viewingOther
+      ? `${subject} isn't a HubSpot owner, so there's nothing to show.`
+      : "Buddy works from your HubSpot records, and this account isn't a HubSpot owner.";
+    return NextResponse.json({ error }, { status: 403 });
   }
 
+  // The daily allowance always counts against the person signed in.
   const allowance = await reserve(email, deep);
   if (!allowance.ok) {
     const deepOnly = deep && allowance.used < allowance.limit;
@@ -67,8 +76,9 @@ export async function POST(req: Request) {
 
   try {
     const now = new Date();
-    const inView = context ? await recordInView({ email, ownerId: owner.id, api: hubspot, now }, context.objectType, context.recordId) : null;
-    const result = await chat({ email, ownerId: owner.id, ownerName: owner.name, api: hubspot, now, inView }, history, message, deep);
+    const inView = context ? await recordInView({ email: subject, ownerId: owner.id, api: hubspot, now }, context.objectType, context.recordId) : null;
+    const viewing = viewer.viewingOther ? { email, readOnly: true as const } : null;
+    const result = await chat({ email: subject, ownerId: owner.id, ownerName: owner.name, api: hubspot, now, inView, viewer: viewing }, history, message, deep);
     await addTokens(email, result.usage.input, result.usage.output, now).catch(() => undefined);
     return NextResponse.json({ reply: result.reply, proposals: result.proposals, model: result.model, toolsUsed: result.toolsUsed, allowance });
   } catch (e) {
