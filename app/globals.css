@@ -12,6 +12,7 @@
   --rose-300: #f49fba;
   --rose-100: #fbdce6;
   --rose-50: #fdf4f7;
+  --plum: #430522;
   --grey-900: #3a3f4a;
   --grey-700: #7a7f88;
   --grey-500: #a5a9b2;
@@ -38,6 +39,8 @@
   --scrim: color-mix(in srgb, var(--miller-darkest) 50%, transparent);
   --shadow-modal: 0 24px 64px color-mix(in srgb, var(--miller-darkest) 35%, transparent);
   --shadow-card: 0 1px 2px rgba(1, 19, 38, 0.06), 0 8px 24px rgba(1, 19, 38, 0.08);
+  /* Nightfall: the one gradient a screen may carry. */
+  --gradient-nightfall: linear-gradient(135deg, var(--navy-500) 0%, var(--miller-darkest) 55%, var(--plum) 100%);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --focus: 0 0 0 2px var(--white), 0 0 0 4px var(--rose-500);
 }

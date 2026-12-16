@@ -1,0 +1,78 @@
+/* Today page. Colours only from the tokens in app/globals.css. */
+.today-page { max-width: 1240px; margin: 0 auto; padding: 24px; display: grid; gap: 24px; }
+@media (min-width: 1024px) { .today-page { padding: 24px 40px 48px; } }
+.today-page .btn-small { min-height: 44px; width: auto; padding: 8px 16px; font-size: 14px; text-decoration: none; }
+
+/* Morning brief: the screen's one gradient and its one Rose Volt button. */
+.brief {
+  background: var(--gradient-nightfall); color: var(--canvas);
+  border-radius: var(--r-panel); padding: 24px; display: grid; gap: 14px;
+}
+@media (min-width: 1024px) { .brief { padding: 28px 32px; } }
+.brief-top { display: flex; align-items: center; gap: 12px; }
+.brief h2 { color: var(--white); font: 700 13px/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+.brief-text { margin: 0; max-width: 68ch; font-size: 18px; line-height: 1.55; color: var(--white); }
+.brief-src { margin: 0; font-size: 13px; color: var(--navy-100); }
+.brief-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.brief a:focus-visible { box-shadow: 0 0 0 2px var(--white); }
+/* Miller Darkest text on Rose Volt: 4.9:1. White on Rose Volt is 3.9:1 and fails AA at 14px. */
+.btn-accent { background: var(--rose-500); color: var(--miller-darkest); }
+.btn-accent:hover { background: var(--rose-300); }
+.btn-ghost-dark { background: transparent; color: var(--white); border-color: var(--white); }
+.btn-ghost-dark:hover { background: var(--on-dark-10); }
+.brief-skel { display: grid; gap: 10px; max-width: 68ch; }
+.brief-skel span { display: block; height: 14px; border-radius: 999px; background: var(--on-dark-12); }
+.brief-skel span:nth-child(2) { width: 88%; }
+.brief-skel span:nth-child(3) { width: 60%; }
+@media (prefers-reduced-motion: no-preference) {
+  .brief-skel span { animation: skel 1.4s ease-in-out infinite; }
+  @keyframes skel { 50% { opacity: 0.45; } }
+}
+
+/* Pace tiles */
+.pace { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.tile { background: var(--white); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 20px; display: grid; gap: 8px; align-content: start; }
+.tile-label { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--grey-900); }
+.tile-month { font-weight: 400; color: var(--grey-700); letter-spacing: 0.04em; }
+.tile-num { margin: 0; font: 700 36px/1.1 var(--font-brand); color: var(--miller-darkest); letter-spacing: -0.01em; }
+.tile-sub { margin: 0; font-size: 14px; color: var(--grey-900); }
+.tile-status { font-weight: 700; }
+.tile[data-status="behind"] .tile-status { color: var(--rose-900); }
+.tile[data-status="ahead"] .tile-status, .tile[data-status="on_pace"] .tile-status { color: var(--success-text); }
+.pace-meter { position: relative; height: 8px; border-radius: 999px; background: var(--grey-300); margin: 6px 0 2px; }
+.pace-fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: var(--navy-500); }
+.tile[data-status="behind"] .pace-fill { background: var(--rose-700); }
+.pace-mark { position: absolute; top: -5px; width: 2px; height: 18px; margin-left: -1px; background: var(--miller-darkest); border-radius: 1px; }
+
+/* Two columns: next best actions and the X-date ladder */
+.today-cols { display: grid; gap: 24px; }
+@media (min-width: 1100px) { .today-cols { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
+.today-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.today-head .btn-quiet { margin-left: auto; font-size: 14px; }
+.count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--navy-100); color: var(--navy-500); font-size: 13px; font-weight: 700; }
+
+.nba-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
+.nba-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-top: 1px solid var(--grey-300); }
+.nba-item:first-child { border-top: 0; padding-top: 8px; }
+@media (min-width: 720px) { .nba-item { grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; } }
+.nba-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--navy-100); color: var(--navy-500); }
+.nba-item[data-overdue] .nba-icon { background: var(--rose-100); color: var(--rose-900); }
+.nba-body { min-width: 0; display: grid; gap: 2px; }
+.nba-top { margin: 0; display: flex; gap: 10px; align-items: baseline; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: var(--grey-900); }
+.nba-due { color: var(--grey-700); letter-spacing: 0.02em; }
+.nba-item[data-overdue] .nba-due { color: var(--rose-900); }
+.nba-name { font-weight: 700; color: var(--miller-darkest); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.nba-reason { margin: 0; font-size: 14px; color: var(--grey-900); }
+.nba-source { margin: 0; font-size: 12px; color: var(--grey-700); }
+.nba-go { grid-column: 2; justify-self: start; margin-top: 6px; }
+@media (min-width: 720px) { .nba-go { grid-column: 3; margin-top: 0; } }
+
+.rung { border-top: 1px solid var(--grey-300); padding: 14px 0 6px; }
+.rung h3 { margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; font: 700 14px/1.3 var(--font-ui); color: var(--miller-darkest); }
+.rung[data-bucket="30"] .count { background: var(--miller-darkest); color: var(--white); }
+.rung ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.rung li { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.rung li a { color: var(--navy-500); font-weight: 500; text-underline-offset: 3px; overflow-wrap: anywhere; min-height: 24px; }
+.rung-date { color: var(--grey-700); white-space: nowrap; }
+.rung-empty { margin: 0; font-size: 14px; color: var(--grey-700); }
+.ladder .help { margin-bottom: 6px; }
