@@ -8,6 +8,13 @@ import { getBook } from "@/lib/book/service";
 import { targetOwners } from "@/lib/book/store";
 import type { Metric, MetricLine } from "@/lib/book/scorecard";
 import { describeError, recordUrl } from "@/lib/hubspot";
+import { BookWork, type WorkRow, type WorkTab } from "@/components/book/BookWork";
+import { BuddyDock } from "@/components/buddy/BuddyDock";
+import { PaceTiles } from "@/components/today/PaceTiles";
+import { paceTiles } from "@/lib/today/pace";
+import type { TodayList } from "@/lib/book/scorecard";
+import "../today.css";
+import "../buddy/buddy.css";
 import "./book.css";
 
 export const dynamic = "force-dynamic";
@@ -51,6 +58,38 @@ function Bar({ l }: { l: MetricLine }) {
   );
 }
 
+function workTabs(t: TodayList): WorkTab[] {
+  const dates: WorkRow[] = t.dates.slice(0, 40).map((d) => ({
+    id: d.id, objectType: "deals", name: d.name, href: recordUrl("0-3", d.id),
+    badge: d.daysOut === 0 ? "Today" : `${d.daysOut}d`, tone: d.bucket === 30 ? "hot" : d.bucket === 60 ? "warm" : "calm",
+    detail: d.kind === "X-date month" ? `X-date ${d.renewalMonth}` : `${d.kind} ${shortDate(d.date)}`,
+    amount: d.amount ?? null,
+    prompt: `Help me prepare for the renewal on deal ${d.id}. Give me a short pre-call plan.`,
+  }));
+  const stale: WorkRow[] = t.stale.slice(0, 40).map((d) => ({
+    id: d.id, objectType: "deals", name: d.name, href: recordUrl("0-3", d.id),
+    badge: d.daysQuiet == null ? "Never" : `${d.daysQuiet}d`, tone: "calm",
+    detail: d.daysQuiet == null ? "No activity logged" : `Last activity ${d.daysQuiet} days ago`,
+    amount: d.amount ?? null,
+    prompt: `Deal ${d.id} has gone quiet. Should I mark it Closed Lost or log a next step? Propose the change.`,
+  }));
+  const leads: WorkRow[] = t.untouched.slice(0, 40).map((l) => ({
+    id: l.id, objectType: "contacts", name: l.name, href: recordUrl("0-1", l.id),
+    badge: l.hoursWaiting >= 48 ? `${Math.floor(l.hoursWaiting / 24)}d` : `${l.hoursWaiting}h`, tone: "hot",
+    detail: l.leadStatus ? `Lead status ${l.leadStatus}` : "No lead status",
+    amount: null,
+    prompt: `Help me make first contact with contact ${l.id}. Give me a short opening line and what to ask.`,
+  }));
+  return [
+    { key: "dates", label: "X-dates and expiries", badgeHead: "Due in", detailHead: "Date", rows: dates, empty: "Nothing in the next 90 days.",
+      help: "Open deals with an X-date or policy expiry in the next 90 days, or a renewal month in the next three." },
+    { key: "quiet", label: "Quiet deals", badgeHead: "Quiet for", detailHead: "Activity", rows: stale, empty: "Every open deal has recent activity.",
+      help: `Open deals with no logged activity in ${staleDays()} days.` },
+    { key: "leads", label: "Untouched leads", badgeHead: "Waiting", detailHead: "Status", rows: leads, empty: "No leads waiting.",
+      help: `Leads from the last 14 days with lead status New, Open or blank, and no call, email or meeting after ${leadWindowHours()} hours.` },
+  ];
+}
+
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ as?: string }> }) {
   const session = await getStaffSession();
   if (!session) redirect("/signin");
@@ -69,6 +108,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   const owners = admin ? await targetOwners().catch(() => []) : [];
   const viewingOther = who !== me;
   const first = book?.ownerName?.split(" ")[0];
+  // Buddy only sees the signed-in producer's records, so no dock on someone else's book.
+  const showDock = !!book?.inHubSpot && !viewingOther;
 
   return (
     <>
@@ -82,6 +123,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           {!viewingOther && <a className="btn btn-on-dark btn-small" href="/buddy">Ask Broker Buddy</a>}
         </div>
       </div>
+      <div className="book-wrap" data-dock={showDock || undefined}>
       <main className="book">
         {admin && (
           <form className="card admin-bar" method="get">
@@ -104,6 +146,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           </div>
         )}
 
+        {book?.inHubSpot && book.scorecard?.hasTargets && <PaceTiles tiles={paceTiles(book.scorecard)} month={book.scorecard.periods[0]?.label ?? ""} />}
+
         {book?.inHubSpot && book.scorecard && (
           <section className="card" aria-labelledby="sc">
             <div className="row-head">
@@ -121,7 +165,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
               </p>
             )}
             <div className="periods">
-              {book.scorecard.periods.map((p) => (
+              {(book.scorecard.hasTargets ? book.scorecard.periods.slice(1) : book.scorecard.periods).map((p) => (
                 <div key={p.label} className="period">
                   <h3>{p.label}</h3>
                   {p.lines.map((l) => <Bar key={l.metric} l={l} />)}
@@ -137,55 +181,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
 
         {book?.inHubSpot && book.today && (
           <section className="card" aria-labelledby="td">
-            <h2 id="td">Today list</h2>
-            <div className="today">
-              <div>
-                <h3>X-dates and expiries <span className="count num">{book.today.dates.length}</span></h3>
-                <p className="help">Open deals with an X-date or policy expiry in the next 90 days, or a renewal month in the next three.</p>
-                {book.today.dates.length === 0 ? <p className="empty">Nothing in the next 90 days.</p> : (
-                  <ul className="items">
-                    {book.today.dates.slice(0, 40).map((d) => (
-                      <li key={d.id + d.kind}>
-                        <span className={`pill b${d.bucket}`}>{d.daysOut === 0 ? "Today" : `${d.daysOut}d`}</span>
-                        <a href={recordUrl("0-3", d.id)} target="_blank" rel="noreferrer">{d.name}</a>
-                        <span className="meta">{d.kind === "X-date month" ? `X-date ${d.renewalMonth}` : `${d.kind} ${shortDate(d.date)}`}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <h3>Quiet deals <span className="count num">{book.today.stale.length}</span></h3>
-                <p className="help">Open deals with no logged activity in {staleDays()} days.</p>
-                {book.today.stale.length === 0 ? <p className="empty">Every open deal has recent activity.</p> : (
-                  <ul className="items">
-                    {book.today.stale.slice(0, 40).map((d) => (
-                      <li key={d.id}>
-                        <span className="pill quiet">{d.daysQuiet == null ? "Never" : `${d.daysQuiet}d`}</span>
-                        <a href={recordUrl("0-3", d.id)} target="_blank" rel="noreferrer">{d.name}</a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <div>
-                <h3>Untouched leads <span className="count num">{book.today.untouched.length}</span></h3>
-                <p className="help">Leads from the last 14 days with lead status New, Open or blank, and no call, email or meeting after {leadWindowHours()} hours.</p>
-                {book.today.untouched.length === 0 ? <p className="empty">No leads waiting.</p> : (
-                  <ul className="items">
-                    {book.today.untouched.slice(0, 40).map((l) => (
-                      <li key={l.id}>
-                        <span className="pill hot">{l.hoursWaiting >= 48 ? `${Math.floor(l.hoursWaiting / 24)}d` : `${l.hoursWaiting}h`}</span>
-                        <a href={recordUrl("0-1", l.id)} target="_blank" rel="noreferrer">{l.name}</a>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
+            <h2 id="td">Work queue</h2>
+            <BookWork tabs={workTabs(book.today)} allowBuddy={!viewingOther} />
           </section>
         )}
       </main>
+      {showDock && <BuddyDock firstName={first ?? null} />}
+      </div>
     </>
   );
 }

@@ -37,6 +37,7 @@
 .tile-num { margin: 0; font: 700 36px/1.1 var(--font-brand); color: var(--miller-darkest); letter-spacing: -0.01em; }
 .tile-sub { margin: 0; font-size: 14px; color: var(--grey-900); }
 .tile-status { font-weight: 700; }
+.tile-carry { margin: 0; font-size: 13px; color: var(--grey-700); }
 .tile[data-status="behind"] .tile-status { color: var(--rose-900); }
 .tile[data-status="ahead"] .tile-status, .tile[data-status="on_pace"] .tile-status { color: var(--success-text); }
 .pace-meter { position: relative; height: 8px; border-radius: 999px; background: var(--grey-300); margin: 6px 0 2px; }
@@ -49,7 +50,7 @@
 @media (min-width: 1100px) { .today-cols { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
 .today-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
 .today-head .btn-quiet { margin-left: auto; font-size: 14px; }
-.count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--navy-100); color: var(--navy-500); font-size: 13px; font-weight: 700; }
+.today-page .count { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--navy-100); color: var(--navy-500); font-size: 13px; font-weight: 700; }
 
 .nba-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; }
 .nba-item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; padding: 16px 0; border-top: 1px solid var(--grey-300); }

@@ -10,6 +10,8 @@ export interface PaceTile {
   actual: number;
   /** Month target including shortfall carried from earlier months. */
   target: number;
+  /** The part of target carried from earlier months. */
+  carry: number;
   /** actual / target, or null without a target. */
   pct: number | null;
   /** Share of the month gone, 0 to 1 (Toronto days). */
@@ -38,12 +40,12 @@ export function paceTiles(sc: Scorecard | null, now = new Date()): PaceTile[] {
   return month.lines.map((l) => {
     const target = l.targetWithCarry;
     if (!sc!.hasTargets || target <= 0 || l.pct == null) {
-      return { metric: l.metric, actual: l.actual, target, pct: null, expectedPct: share, expectedNow: 0, status: "no_target" as const, gap: 0 };
+      return { metric: l.metric, actual: l.actual, target, carry: 0, pct: null, expectedPct: share, expectedNow: 0, status: "no_target" as const, gap: 0 };
     }
     const expectedNow = target * share;
     const pct = l.actual / target;
     const status = pct >= share + TOLERANCE ? "ahead" : pct >= share - TOLERANCE ? "on_pace" : "behind";
-    return { metric: l.metric, actual: l.actual, target, pct, expectedPct: share, expectedNow, status, gap: Math.max(0, expectedNow - l.actual) };
+    return { metric: l.metric, actual: l.actual, target, carry: Math.max(0, target - l.target), pct, expectedPct: share, expectedNow, status, gap: Math.max(0, expectedNow - l.actual) };
   });
 }
 

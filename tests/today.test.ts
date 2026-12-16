@@ -35,6 +35,12 @@ describe("pace", () => {
     expect(weakestTile(tiles)?.metric).toBe("newBusiness");
   });
 
+  it("reports the carried part of the month target", () => {
+    const card = sc([["leads", 5, 20]]);
+    card.periods[0].lines[0].target = 15;
+    expect(paceTiles(card, now)[0].carry).toBe(5);
+  });
+
   it("shows no target when targets are missing", () => {
     const tiles = paceTiles(sc([["leads", 5, 0]], false), now);
     expect(tiles[0].status).toBe("no_target");
