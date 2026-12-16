@@ -44,7 +44,10 @@ export async function submitServiceForm(fields: SubmitField[], context: { pageUr
       method: "POST",
       cache: "no-store",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ submittedAt: Date.now(), fields, context }),
+      // HubSpot's API demands every required field, even ones the form's own
+      // rules hide. The app checks the shown fields with those same rules
+      // (validate in ./form), so HubSpot's blanket check is skipped (Aaron, 2026-12-16).
+      body: JSON.stringify({ submittedAt: Date.now(), skipValidation: true, fields, context }),
     });
   } catch (e) {
     return { ok: false, error: `Could not reach HubSpot forms: ${e instanceof Error ? e.message : String(e)}` };

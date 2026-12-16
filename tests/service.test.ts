@@ -169,3 +169,20 @@ describe("listTickets", () => {
     expect((await listTickets(api({}), "")).rows).toEqual([]);
   });
 });
+
+describe("submitServiceForm", () => {
+  it("posts to the Producer Form with skipValidation and returns HubSpot's error text", async () => {
+    const { submitServiceForm } = await import("@/lib/service/hubspot-form");
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      void init;
+      return new Response(JSON.stringify({ errors: [{ message: "Required field 'email' is missing" }] }), { status: 400 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const r = await submitServiceForm([{ objectTypeId: "0-1", name: "firstname", value: "ZZTEST" }], { pageUri: "https://x/service", pageName: "p" });
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toContain("/submissions/v3/integration/submit/44545004/f7f7a2a5-7174-49aa-8142-22814d87599e");
+    expect(JSON.parse(String(init.body)).skipValidation).toBe(true);
+    expect(r).toEqual({ ok: false, error: "HubSpot 400: Required field 'email' is missing" });
+    vi.unstubAllGlobals();
+  });
+});
