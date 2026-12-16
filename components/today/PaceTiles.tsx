@@ -35,6 +35,7 @@ export function PaceTiles({ tiles, month }: { tiles: PaceTile[]; month: string }
                   {" "}{pct}% of {fmt(t.metric, t.target)}
                   {t.status === "behind" && <>. {fmt(t.metric, t.gap)} to catch today&apos;s line.</>}
                 </p>
+                {t.carry > 0 && <p className="tile-carry num">Includes {fmt(t.metric, t.carry)} carried from earlier months.</p>}
               </>
             )}
           </article>
