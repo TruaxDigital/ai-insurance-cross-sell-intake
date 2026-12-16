@@ -112,3 +112,14 @@ export async function logShare(s: {
     values (${s.reportId}, ${s.producerEmail}, ${s.contactId ?? null}, ${s.dealId ?? null},
       ${s.noteId ?? null}, ${s.fileId ?? null}, ${s.status}, ${s.error ?? null})`;
 }
+
+/** Deal IDs (from the given list) that already have a report attached. */
+export async function dealsWithReports(dealIds: string[]): Promise<Set<string>> {
+  const d = db();
+  if (!d || !dealIds.length) return new Set();
+  await d.ready;
+  const rows = await d.sql<{ deal_id: string }[]>`
+    select distinct deal_id from industry_report_shares
+    where status = 'attached' and deal_id = any(${dealIds})`;
+  return new Set(rows.map((r) => r.deal_id));
+}

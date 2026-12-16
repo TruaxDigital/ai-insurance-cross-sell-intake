@@ -4,6 +4,7 @@ import { getStaffSession } from "@/lib/auth";
 import { hubspot, describeError } from "@/lib/hubspot";
 import { resolveOwner } from "@/lib/book/service";
 import { BuddyError, chat, MAX_HISTORY_TURNS, MAX_MESSAGE_CHARS } from "@/lib/buddy/chat";
+import { recordInView } from "@/lib/buddy/proposals";
 import { addTokens, getAllowance, reserve } from "@/lib/buddy/usage";
 
 export const runtime = "nodejs";
@@ -16,6 +17,10 @@ const Body = z.object({
     .max(MAX_HISTORY_TURNS * 2 + 2)
     .default([]),
   deep: z.boolean().default(false),
+  /** The record open on screen (docked Buddy). Checked for ownership before use. */
+  context: z
+    .object({ objectType: z.enum(["deals", "contacts"]), recordId: z.string().regex(/^\d{1,20}$/), label: z.string().max(200).optional() })
+    .nullish(),
 });
 
 async function me() {
@@ -39,7 +44,7 @@ export async function POST(req: Request) {
   if (!email) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Message missing or too long." }, { status: 400 });
-  const { message, history, deep } = parsed.data;
+  const { message, history, deep, context } = parsed.data;
 
   const owner = await resolveOwner(email).catch(() => null);
   if (!owner) {
@@ -62,7 +67,8 @@ export async function POST(req: Request) {
 
   try {
     const now = new Date();
-    const result = await chat({ email, ownerId: owner.id, ownerName: owner.name, api: hubspot, now }, history, message, deep);
+    const inView = context ? await recordInView({ email, ownerId: owner.id, api: hubspot, now }, context.objectType, context.recordId) : null;
+    const result = await chat({ email, ownerId: owner.id, ownerName: owner.name, api: hubspot, now, inView }, history, message, deep);
     await addTokens(email, result.usage.input, result.usage.output, now).catch(() => undefined);
     return NextResponse.json({ reply: result.reply, proposals: result.proposals, model: result.model, toolsUsed: result.toolsUsed, allowance });
   } catch (e) {

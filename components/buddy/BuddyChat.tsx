@@ -103,7 +103,14 @@ function ChangeCard({ card, onConfirm, onCancel }: { card: Card; onConfirm: () =
   );
 }
 
-export function BuddyChat({ firstName }: { firstName: string | null }) {
+/** The record open on screen. Buddy treats "this deal" or "this client" as this record. */
+export interface BuddyRecordContext {
+  objectType: "deals" | "contacts";
+  recordId: string;
+  label?: string;
+}
+
+export function BuddyChat({ firstName, context = null }: { firstName: string | null; context?: BuddyRecordContext | null }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [deep, setDeep] = useState(false);
@@ -143,7 +150,7 @@ export function BuddyChat({ firstName }: { firstName: string | null }) {
       const res = await fetch("/api/buddy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: msg, history, deep }),
+        body: JSON.stringify({ message: msg, history, deep, context }),
       });
       const body = await res.json().catch(() => ({}));
       if (body.allowance) setAllowance(body.allowance);
