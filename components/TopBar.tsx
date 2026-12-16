@@ -2,6 +2,8 @@ import { BrokerBuddy } from "./BrokerBuddy";
 import { Icon } from "./Icon";
 import { NAV, type NavKey } from "./shell/nav";
 import { CommandBar, CommandBarButton } from "./shell/CommandBar";
+import { ProducerPicker, ViewAsStrip } from "./shell/ProducerPicker";
+import { withAs, type ShellView } from "./shell/viewAs";
 
 function initials(email: string) {
   const name = email.split("@")[0].replace(/[^a-z.]/gi, " ").split(/[ .]+/).filter(Boolean);
@@ -13,7 +15,9 @@ function initials(email: string) {
  * tablets and phones, and the Ctrl K command bar. Same export and props as the
  * old header, so pages render it the same way. Real 2026 white lockup only.
  */
-export function TopBar({ email, current }: { email: string; current?: NavKey }) {
+export function TopBar({ email, current, view }: { email: string; current?: NavKey; view?: ShellView }) {
+  const as = view?.subject ?? null;
+  const path = NAV.find((n) => n.key === current)?.href ?? "/";
   return (
     <>
       <a className="skip-link" href="#main">Skip to content</a>
@@ -25,7 +29,7 @@ export function TopBar({ email, current }: { email: string; current?: NavKey }) 
           <ul className="sb-nav">
             {NAV.map((n) => (
               <li key={n.key}>
-                <a href={n.href} aria-current={current === n.key ? "page" : undefined}>
+                <a href={withAs(n.href, as)} aria-current={current === n.key ? "page" : undefined}>
                   <Icon name={n.icon} />
                   <span>{n.label}</span>
                 </a>
@@ -34,6 +38,7 @@ export function TopBar({ email, current }: { email: string; current?: NavKey }) 
           </ul>
         </nav>
         <div className="sb-foot">
+          {view && <ProducerPicker view={view} path={path} />}
           <div className="sb-me">
             <span className="avatar" aria-hidden="true">{initials(email)}</span>
             <span className="sb-email" title={email}>{email}</span>
@@ -51,15 +56,21 @@ export function TopBar({ email, current }: { email: string; current?: NavKey }) 
 
       <nav className="tabbar" aria-label="Main, tablet">
         {NAV.map((n) => (
-          <a key={n.key} href={n.href} aria-current={current === n.key ? "page" : undefined}>
+          <a key={n.key} href={withAs(n.href, as)} aria-current={current === n.key ? "page" : undefined}>
             <Icon name={n.icon} />
             <span>{n.short}</span>
           </a>
         ))}
       </nav>
 
-      <CommandBar />
+      <CommandBar as={as} />
       <span id="main" tabIndex={-1} className="main-anchor" />
+      {view && (
+        <div className="viewas-wrap">
+          <div className="viewas-m"><ProducerPicker view={view} path={path} where="bar" /></div>
+          <ViewAsStrip view={view} path={path} />
+        </div>
+      )}
     </>
   );
 }

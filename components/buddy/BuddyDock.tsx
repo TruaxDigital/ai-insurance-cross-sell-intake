@@ -30,7 +30,7 @@ function prefill(box: HTMLTextAreaElement, text: string) {
   box.setSelectionRange(text.length, text.length);
 }
 
-export function BuddyDock({ firstName }: { firstName: string | null }) {
+export function BuddyDock({ firstName, viewAs = null }: { firstName: string | null; viewAs?: { email: string; name: string | null } | null }) {
   const [wide, setWide] = useState(false);
   const [open, setOpen] = useState(true);
   const [context, setContext] = useState<BuddyRecordContext | null>(null);
@@ -95,13 +95,13 @@ export function BuddyDock({ firstName }: { firstName: string | null }) {
       {!wide ? null : open ? (
         <>
           <div className="dock-head">
-            <p className="dock-title">Broker Buddy</p>
+            <p className="dock-title">{viewAs ? "Broker Buddy, read only" : "Broker Buddy"}</p>
             {context?.label && <p className="dock-ctx">About: {context.label}</p>}
             <button type="button" className="dock-btn" onClick={() => toggle(false)} aria-label="Hide Broker Buddy" aria-expanded="true" aria-controls="buddy-dock">
               <Icon name="close" size={20} />
             </button>
           </div>
-          <BuddyChat firstName={firstName} context={context} />
+          <BuddyChat key={viewAs?.email ?? "me"} firstName={firstName} context={context} viewAs={viewAs} />
         </>
       ) : (
         <button ref={opener} type="button" className="dock-open" onClick={() => toggle(true)} aria-expanded="false" aria-controls="buddy-dock">

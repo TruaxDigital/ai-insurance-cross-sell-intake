@@ -32,12 +32,12 @@ export interface WorkTab {
 
 const money = new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 });
 
-function ask(row: WorkRow) {
+function ask(row: WorkRow, as: string | null) {
   const sent = askBuddy({ context: { objectType: row.objectType, recordId: row.id, label: row.name }, prompt: row.prompt });
-  if (!sent) window.location.assign(`/buddy?ask=${encodeURIComponent(row.prompt)}`);
+  if (!sent) window.location.assign(`/buddy?ask=${encodeURIComponent(row.prompt)}${as ? `&as=${encodeURIComponent(as)}` : ""}`);
 }
 
-export function BookWork({ tabs, allowBuddy }: { tabs: WorkTab[]; allowBuddy: boolean }) {
+export function BookWork({ tabs, allowBuddy, as = null }: { tabs: WorkTab[]; allowBuddy: boolean; as?: string | null }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -98,7 +98,7 @@ export function BookWork({ tabs, allowBuddy }: { tabs: WorkTab[]; allowBuddy: bo
                       <td className="num">{r.amount == null ? "" : money.format(r.amount)}</td>
                       <td className="acts">
                         {allowBuddy && (
-                          <button type="button" className="row-btn" onClick={() => ask(r)} aria-label={`Ask Buddy about ${r.name}`}>Ask Buddy</button>
+                          <button type="button" className="row-btn" onClick={() => ask(r, as)} aria-label={`Ask Buddy about ${r.name}`}>Ask Buddy</button>
                         )}
                       </td>
                     </tr>

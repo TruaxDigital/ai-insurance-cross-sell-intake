@@ -3,6 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { NAV } from "./nav";
+import { withAs } from "./viewAs";
 
 const DIALOG_ID = "cmdbar";
 
@@ -46,7 +47,8 @@ export function CommandBarButton({ className, compact }: { className?: string; c
  * Ctrl K (Cmd K on Mac) command bar. Native modal <dialog> for focus, Esc and
  * backdrop handling; a combobox + listbox inside for type-to-filter.
  */
-export function CommandBar() {
+/** `as`: the producer an admin is viewing, kept on Today, My book and Buddy. */
+export function CommandBar({ as = null }: { as?: string | null }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
@@ -92,7 +94,7 @@ export function CommandBar() {
   const go = (c: Command | undefined) => {
     if (!c) return;
     ref.current?.close();
-    window.location.assign(c.href);
+    window.location.assign(withAs(c.href, as));
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
