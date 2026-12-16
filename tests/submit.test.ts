@@ -39,6 +39,9 @@ describe("acceptance (logic level, fake HubSpot)", () => {
       pipeline: "862371082",
       dealstage: "1288761182",
       line_of_business: "EANDO",
+      type_contact_: "Commercial",
+      division: "Ai Insurance Organization",
+      department: "Ai Insurance Organization",
       hubspot_owner_id: "111",
       insurance_company: "HAL",
       estimated_premium: "4200",
@@ -58,6 +61,7 @@ describe("acceptance (logic level, fake HubSpot)", () => {
   it("Commercial Fleet maps to the C/AU internal value", async () => {
     const { fake } = await run(sub([line("C_AU", "Commercial Fleet")]));
     expect(fake.of("deals")[0].properties.line_of_business).toBe("C/AU");
+    expect(fake.of("deals")[0].properties.type_contact_).toBe("Commercial");
   });
 
   it("2. Home + Personal Auto create two deals in the Personal pipeline, owned by Vivek, whoever logs them", async () => {
@@ -73,6 +77,13 @@ describe("acceptance (logic level, fake HubSpot)", () => {
       expect(d.properties).toMatchObject({ pipeline: "915489373", dealstage: "1395821479", hubspot_owner_id: "75464903" });
     }
     expect(deals.map((d) => d.properties.line_of_business)).toEqual(["HOME", "AUTO"]);
+    for (const d of deals) {
+      expect(d.properties).toMatchObject({
+        type_contact_: "Personal",
+        division: "Ai Insurance Organization",
+        department: "Ai Insurance Organization",
+      });
+    }
     expect(deals[0].properties.referring_producer_email).toBe("producer@getcertain.ca");
   });
 
@@ -110,7 +121,7 @@ describe("acceptance (logic level, fake HubSpot)", () => {
     try {
       const { fake } = await run(sub([line("GLIF", "Group Benefits")]));
       expect(fake.of("tasks")).toHaveLength(0);
-      expect(fake.of("deals")[0].properties).toMatchObject({ pipeline: "999", dealstage: "888", line_of_business: "GLIF", hubspot_owner_id: "1769107851" });
+      expect(fake.of("deals")[0].properties).toMatchObject({ pipeline: "999", dealstage: "888", line_of_business: "GLIF", type_contact_: "Commercial", hubspot_owner_id: "1769107851" });
     } finally {
       delete process.env.GLIF_PIPELINE_ID;
       delete process.env.GLIF_STAGE_ID;
