@@ -25,8 +25,8 @@ export async function GET() {
   }
 }
 
-/** POST { q }: HubSpot search. The term rides in the body, never the URL,
- *  so client names and emails stay out of request logs. */
+/** POST { q }: HubSpot search over the producer's own contacts. The term
+ *  rides in the body, never the URL, so client names stay out of request logs. */
 export async function POST(req: Request) {
   const session = await getStaffSession();
   if (!session) return unauthorized();
@@ -34,7 +34,9 @@ export async function POST(req: Request) {
   const q = typeof body?.q === "string" ? body.q.trim().slice(0, MAX_QUERY) : "";
   if (q.length < MIN_QUERY) return NextResponse.json({ mode: "search", contacts: [] }, { headers });
   try {
-    return NextResponse.json({ mode: "search", contacts: await searchContacts(hubspot, q) }, { headers });
+    const owner = await resolveOwner(session.user!.email!);
+    const contacts = owner ? await searchContacts(hubspot, q, owner.id) : [];
+    return NextResponse.json({ mode: "search", contacts }, { headers });
   } catch {
     return NextResponse.json({ mode: "search", contacts: [], unavailable: true }, { headers });
   }

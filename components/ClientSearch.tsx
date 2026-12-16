@@ -122,12 +122,12 @@ export function ClientSearch({ onPick, inputId }: { onPick: (c: PickedContact) =
     : down
       ? "HubSpot search isn't available right now. Type the details below."
       : mode === "search"
-        ? items.length ? `${items.length} matching contacts` : "No match in HubSpot. Type the details below to add them."
+        ? items.length ? `${items.length} matching contacts` : "No match in your HubSpot contacts. Type the details below to add them."
         : recent === null ? "Loading your recent contacts" : recent.length ? "Your recent contacts" : "No recent contacts yet. Type a name or email to search.";
 
   return (
     <div className="csearch" ref={box} onBlur={(e) => !box.current?.contains(e.relatedTarget as Node) && setOpen(false)}>
-      <label htmlFor={inputId ?? `${uid}-q`}>Find the client in HubSpot</label>
+      <label htmlFor={inputId ?? `${uid}-q`}>Find your client in HubSpot</label>
       <div className="csearch-in">
         <Icon name="search" size={20} />
         <input
@@ -142,7 +142,7 @@ export function ClientSearch({ onPick, inputId }: { onPick: (c: PickedContact) =
           aria-describedby={`${uid}-st`}
           autoComplete="off"
           spellCheck={false}
-          placeholder="Name, email or company"
+          placeholder="Search your contacts by name, email or company"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
