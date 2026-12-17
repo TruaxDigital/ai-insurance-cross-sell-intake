@@ -9,6 +9,8 @@ export const GenerateInput = z.object({
   specialty: z.string().trim().max(80).optional().default(""),
   province: z.string().refine(isProvinceCode, "Pick a province. Quebec is not available."),
   forceRefresh: z.boolean().optional().default(false),
+  // Step 2: write the report from research saved in step 1.
+  draftId: z.string().uuid().optional(),
 });
 export type GenerateInput = z.infer<typeof GenerateInput>;
 

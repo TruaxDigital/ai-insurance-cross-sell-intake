@@ -15,6 +15,18 @@ const WAIT_LINES = [
   "Writing the report in plain language",
 ];
 
+/** Read a JSON reply. A platform error page or a timeout comes back as text, so say that plainly. */
+async function readJson(res: Response, fallback: string): Promise<Record<string, any>> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text);
+  } catch {
+    if (res.status === 504 || /timed? ?out|FUNCTION_INVOCATION_TIMEOUT/i.test(text))
+      throw new Error("The server ran out of time on this report. Try again. Saved reports load instantly.");
+    throw new Error(`${fallback} (server error ${res.status}). Try again in a minute.`);
+  }
+}
+
 export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
   const [sector, setSector] = useState<string>("");
   const [specialty, setSpecialty] = useState("");
@@ -39,7 +51,7 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
   useEffect(() => {
     if (busy !== "generate") return;
     setWaitIdx(0);
-    const t = setInterval(() => setWaitIdx((i) => Math.min(i + 1, WAIT_LINES.length - 1)), 25000);
+    const t = setInterval(() => setWaitIdx((i) => (i >= WAIT_LINES.length - 2 ? i : i + 1)), 40000);
     return () => clearInterval(t);
   }, [busy]);
   useEffect(() => () => { if (pdfRef.current) URL.revokeObjectURL(pdfRef.current); }, []);
@@ -48,12 +60,20 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
     if (!sector || !province) return setError("Pick an industry and a province.");
     setError(""); setBusy("generate"); setAttached(null); setApproved(false);
     try {
-      const res = await fetch("/api/report/generate", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sector, specialty, province, forceRefresh }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Report generation failed.");
+      const call = async (extra: Record<string, unknown>) => {
+        const res = await fetch("/api/report/generate", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sector, specialty, province, forceRefresh, ...extra }),
+        });
+        const data = await readJson(res, "Report generation failed");
+        if (!res.ok) throw new Error(data.error || "Report generation failed.");
+        return data;
+      };
+      let data = await call({});
+      if (data.step === "research") {
+        setWaitIdx(WAIT_LINES.length - 1);
+        data = await call({ draftId: data.draftId });
+      }
       setReport(data.report); setCached(data.cached);
       const p: Producer = { name: data.producer.name, email: sessionEmail, phone: data.producer.phone, title: data.producer.title };
       setProducer(p);
@@ -73,7 +93,7 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ producer: p, preparedFor: prepared }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Could not build the PDF.");
+      if (!res.ok) throw new Error((await readJson(res, "Could not build the PDF").catch((e) => ({ error: e.message }))).error || "Could not build the PDF.");
       const url = URL.createObjectURL(await res.blob());
       if (pdfRef.current) URL.revokeObjectURL(pdfRef.current);
       pdfRef.current = url; setPdfUrl(url); setStale(false);
@@ -94,7 +114,7 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ producer, preparedFor, contactEmail: contactEmail || undefined, dealId: dealId || undefined, approved: true }),
       });
-      const data = await res.json();
+      const data = await readJson(res, "Could not attach the report");
       if (!res.ok) throw new Error(data.error || "Could not attach the report.");
       setAttached({ contactUrl: data.contactUrl, dealUrl: data.dealUrl });
     } catch (e) {
@@ -143,7 +163,7 @@ export function ReportBuilder({ sessionEmail }: { sessionEmail: string }) {
         {busy === "generate" ? (
           <div className="rp-wait" role="status" aria-live="polite">
             <BrokerBuddy size={44} animated />
-            <span>{WAIT_LINES[waitIdx]}. A new report takes 1 to 3 minutes. Keep this tab open.</span>
+            <span>{WAIT_LINES[waitIdx]}. A new report takes 2 to 5 minutes. Keep this tab open.</span>
           </div>
         ) : null}
         {error ? <p className="banner bad" role="alert" style={{ marginTop: 14 }}>{error}</p> : null}

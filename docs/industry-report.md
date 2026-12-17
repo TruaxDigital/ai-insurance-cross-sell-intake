@@ -16,7 +16,7 @@ Tables are created on first use: `industry_reports` (cached content) and `indust
 ## Setup
 - `ANTHROPIC_API_KEY` in Vercel env vars (server only).
 - HubSpot private app scopes, in addition to the intake scopes: `files`, `crm.objects.users.read`.
-- Function duration: `/api/report/generate` sets `maxDuration = 300`. A fresh report takes 1 to 3 minutes.
+- Function duration: a fresh report runs as two calls to `/api/report/generate` (research, then writing). Each call has a 240s budget under the 300s function limit, and research notes are saved in `industry_report_drafts` between them. A fresh report takes 2 to 5 minutes.
 - Producer phone comes from the HubSpot user record (`hs_main_phone`). Many users have none; the producer can type it on the form.
 
 ## Brand
