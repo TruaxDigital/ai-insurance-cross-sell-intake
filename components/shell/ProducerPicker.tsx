@@ -3,7 +3,7 @@ import type { ShellView } from "./viewAs";
 /**
  * Admin-only "View as" picker. A plain GET form, so it works by keyboard and
  * without script: choose a producer, then Show. Pages outside Today, My book
- * and Buddy send you to Today.
+ * and Scout send you to Today.
  */
 export function ProducerPicker({ view, path, where = "sidebar" }: { view: ShellView; path: string; where?: "sidebar" | "bar" }) {
   const action = ["/", "/book", "/buddy"].includes(path) ? path : "/";

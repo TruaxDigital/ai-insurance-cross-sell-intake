@@ -81,7 +81,7 @@ describe("POST /api/buddy/confirm", () => {
   });
 
   it("passes an undo message through as a 400 and frees the token", async () => {
-    state.undoMsg = "Buddy undid the change. Nothing changed.";
+    state.undoMsg = "Scout undid the change. Nothing changed.";
     const res = await post(token());
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe(state.undoMsg);

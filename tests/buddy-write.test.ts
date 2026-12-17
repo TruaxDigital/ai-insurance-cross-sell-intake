@@ -123,7 +123,7 @@ describe("proposals", () => {
     const out = await P.applyProposal(p, "Pat Producer", api, now);
     expect(updates).toEqual([{ type: "deals", id: "10", properties: { dealstage: "s3" } }]);
     expect(created[0].type).toBe("notes");
-    expect(created[0].properties.hs_note_body).toContain("Updated through Broker Buddy by Pat Producer");
+    expect(created[0].properties.hs_note_body).toContain("Updated through Scout by Pat Producer");
     expect(created[0].properties.hs_note_body).toContain("Stage: New Inquiry to Closed Lost");
     expect(created[0].properties.hubspot_owner_id).toBe("111");
     expect(created[0].associations[0].to.id).toBe("10");

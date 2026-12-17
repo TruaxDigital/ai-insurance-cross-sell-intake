@@ -6,13 +6,13 @@ import { localParts } from "../book/time";
 import { PROPOSE_TOOLS, READ_TOOLS, runProposeTool, runReadTool, type BuddyContext } from "./tools";
 import { ProposalError, signProposal, toCard, type ProposalCard } from "./proposals";
 
-// Broker Buddy chat. Messages API with a manual tool loop over fixed,
+// Scout chat. Messages API with a manual tool loop over fixed,
 // read-only lookups scoped to the signed-in producer.
 // Haiku 5.5 by default. Sonnet 5.5 only when the producer asks for deep analysis.
 
 export const BUDDY_MODELS = { quick: "claude-haiku-5-5", deep: "claude-sonnet-5-5" } as const;
 const MAX_TOOL_ROUNDS = 6;
-/** Most change cards Buddy may raise in answer to one message. */
+/** Most change cards Scout may raise in answer to one message. */
 export const MAX_PROPOSALS = 5;
 export const MAX_HISTORY_TURNS = 10;
 export const MAX_MESSAGE_CHARS = 2000;
@@ -31,7 +31,7 @@ export interface ChatTurn {
 }
 
 // Stable system prompt (no dates or names), so it caches across producers.
-const SYSTEM = `You are Broker Buddy, the in-house assistant for producers at Ai Insurance Organization, a Canadian insurance brokerage. You help one producer at a time with their own HubSpot book and their plan targets.
+const SYSTEM = `You are Scout, the in-house assistant for producers at Ai Insurance Organization, a Canadian insurance brokerage. You help one producer at a time with their own HubSpot book and their plan targets.
 
 What you can do:
 - Read the producer's own HubSpot records through your tools: scorecard against targets, Today list, deals, X-dates and expiries, contacts and contact history.
@@ -96,7 +96,7 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
     ? ` Record in view: ${ctx.inView.objectType === "deals" ? "deal" : "contact"} ${ctx.inView.recordId} ${JSON.stringify(ctx.inView.name.slice(0, 120))}.`
     : "";
 
-  // An admin viewing as a producer gets lookups only. Buddy is told so it doesn't offer changes.
+  // An admin viewing as a producer gets lookups only. Scout is told so it doesn't offer changes.
   const readOnly = Boolean(ctx.viewer?.readOnly);
   const viewing = readOnly
     ? ` Admin ${ctx.viewer!.email} is viewing as this producer. Read only: you can look things up but can't propose changes, so don't offer any.`
@@ -185,5 +185,5 @@ export async function chat(ctx: BuddyContext, history: ChatTurn[], message: stri
     );
     messages.push({ role: "user", content: results });
   }
-  throw new BuddyError("Buddy took too many steps. Try a narrower question.");
+  throw new BuddyError("Scout took too many steps. Try a narrower question.");
 }

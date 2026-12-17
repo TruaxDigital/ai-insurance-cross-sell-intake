@@ -17,6 +17,6 @@ export const NAV: NavItem[] = [
   { key: "intake", href: "/intake", label: "New intake", short: "Intake", icon: "pencil", keywords: "log lines x-date cross-sell client submit" },
   { key: "book", href: "/book", label: "My book", short: "Book", icon: "chart", keywords: "plan scorecard targets today list deals leads" },
   { key: "service", href: "/service", label: "Service desk", short: "Service", icon: "clipboard", keywords: "ticket service request csr endorsement billing cancellation documents" },
-  { key: "buddy", href: "/buddy", label: "Ask Buddy", short: "Buddy", icon: "chat", keywords: "broker buddy chat assistant question" },
+  { key: "buddy", href: "/buddy", label: "Ask Scout", short: "Scout", icon: "chat", keywords: "scout chat assistant question broker buddy" },
   { key: "report", href: "/report", label: "Industry report", short: "Report", icon: "doc", keywords: "pdf prospect industry report" },
 ];

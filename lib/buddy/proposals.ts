@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { ASSOC, assoc, describeError, HubSpotError, recordUrl, type HubSpotApi } from "../hubspot";
 
-// HubSpot updates from Buddy chat. The model can only PROPOSE a change.
+// HubSpot updates from Scout chat. The model can only PROPOSE a change.
 // A proposal is a signed token the browser shows as a confirm card. Nothing
 // is written until the producer presses Confirm, and the confirm route
 // re-checks ownership and that the record hasn't changed since.
@@ -73,7 +73,7 @@ export function verifyProposal(token: string, email: string, now = Date.now()): 
   }
   if (p?.v !== 1 || !p.jti) throw new ProposalError("That change request is out of date.");
   if (p.email !== email.toLowerCase()) throw new ProposalError("That change request belongs to someone else.");
-  if (now > p.exp) throw new ProposalError("That change request expired. Ask Buddy again.");
+  if (now > p.exp) throw new ProposalError("That change request expired. Ask Scout again.");
   return p;
 }
 
@@ -119,7 +119,7 @@ const CONTACT_READ = ["firstname", "lastname", "email", "hs_lead_status", "hubsp
 async function ownedRecord(ctx: Ctx, objectType: "deals" | "contacts", id: string) {
   const clean = String(id ?? "").replace(/\D/g, "");
   if (!clean) throw new ProposalError("A record ID is required.");
-  const notYours = `That ${objectType === "deals" ? "deal" : "contact"} isn't one of yours, or it doesn't exist. Buddy only changes your own records.`;
+  const notYours = `That ${objectType === "deals" ? "deal" : "contact"} isn't one of yours, or it doesn't exist. Scout only changes your own records.`;
   if (!ctx.api.get) throw new ProposalError("HubSpot record reads are not available.");
   let r;
   try {
@@ -235,7 +235,7 @@ export async function applyProposal(p: Proposal, actorName: string, api: HubSpot
   const current = await ownedRecord(ctx, p.objectType, p.id);
   for (const [k, v] of Object.entries(p.before)) {
     const cur = k === "x_date" || k === "expiry_date" ? asDay(current.properties[k]) : current.properties[k] ?? null;
-    if ((cur ?? null) !== (v ?? null)) throw new ProposalError("This record changed since Buddy suggested the update. Ask Buddy again.");
+    if ((cur ?? null) !== (v ?? null)) throw new ProposalError("This record changed since Scout suggested the update. Ask Scout again.");
   }
   if (Object.keys(p.set).length) {
     if (!api.update) throw new ProposalError("HubSpot updates are not available.");
@@ -244,8 +244,8 @@ export async function applyProposal(p: Proposal, actorName: string, api: HubSpot
   const typeId = p.objectType === "deals" ? ASSOC.noteToDeal : ASSOC.noteToContact;
   const body =
     p.kind === "add_note"
-      ? `${escapeHtml(p.note ?? "").replace(/\n/g, "<br>")}<br><br><em>Logged through Broker Buddy by ${escapeHtml(actorName)}.</em>`
-      : `<strong>Updated through Broker Buddy by ${escapeHtml(actorName)}</strong><br>${p.lines.map((l) => `${escapeHtml(l.label)}: ${escapeHtml(l.from)} to ${escapeHtml(l.to)}`).join("<br>")}`;
+      ? `${escapeHtml(p.note ?? "").replace(/\n/g, "<br>")}<br><br><em>Logged through Scout by ${escapeHtml(actorName)}.</em>`
+      : `<strong>Updated through Scout by ${escapeHtml(actorName)}</strong><br>${p.lines.map((l) => `${escapeHtml(l.label)}: ${escapeHtml(l.from)} to ${escapeHtml(l.to)}`).join("<br>")}`;
   const note = () => api.create("notes", { hs_note_body: body, hs_timestamp: now.toISOString(), hubspot_owner_id: p.ownerId }, [assoc(p.id, typeId)]);
   if (p.kind === "add_note") {
     await note();
@@ -262,7 +262,7 @@ export async function applyProposal(p: Proposal, actorName: string, api: HubSpot
     } catch (undoErr) {
       throw new ProposalError(`The change saved but its log note didn't (${describeError(noteErr)}), and undoing it failed (${describeError(undoErr)}). Check the record in HubSpot and add a note by hand.`);
     }
-    throw new ProposalError(`HubSpot didn't save the log note (${describeError(noteErr)}), so Buddy undid the change. Nothing changed. Try again in a minute.`);
+    throw new ProposalError(`HubSpot didn't save the log note (${describeError(noteErr)}), so Scout undid the change. Nothing changed. Try again in a minute.`);
   }
   return { link: recordUrl(p.objectType === "deals" ? "0-3" : "0-1", p.id), noteLogged: true };
 }

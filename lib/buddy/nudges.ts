@@ -6,7 +6,7 @@ import { dealsWithReports } from "../report/store";
 
 // Next best actions for a producer. Rules only, no model calls, so a nudge
 // costs nothing to produce. A model runs only if the producer clicks an
-// "ask Buddy" action. Ranking follows the weekly coach's rule: find the one
+// "ask Scout" action. Ranking follows the weekly coach's rule: find the one
 // bottleneck (the weakest plan metric) and put the work that fixes it first.
 
 export type NudgeKind = "xdate" | "expiry" | "untouched_lead" | "stale_deal" | "overdue_task" | "report_suggestion";

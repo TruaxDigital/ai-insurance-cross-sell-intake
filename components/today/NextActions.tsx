@@ -17,7 +17,7 @@ function when(n: Nudge) {
   return `In ${n.daysOut}d`;
 }
 
-/** Ask-Buddy link. Carries the nudge prompt (record IDs only), plus ?as= in view-as. */
+/** Ask-Scout link. Carries the nudge prompt (record IDs only), plus ?as= in view-as. */
 export const askHref = (prompt: string, as?: string | null) =>
   `/buddy?ask=${encodeURIComponent(prompt)}${as ? `&as=${encodeURIComponent(as)}` : ""}`;
 

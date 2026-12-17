@@ -47,7 +47,7 @@ export function CommandBarButton({ className, compact }: { className?: string; c
  * Ctrl K (Cmd K on Mac) command bar. Native modal <dialog> for focus, Esc and
  * backdrop handling; a combobox + listbox inside for type-to-filter.
  */
-/** `as`: the producer an admin is viewing, kept on Today, My book and Buddy. */
+/** `as`: the producer an admin is viewing, kept on Today, My book and Scout. */
 export function CommandBar({ as = null }: { as?: string | null }) {
   const ref = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);

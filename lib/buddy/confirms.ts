@@ -1,7 +1,7 @@
 import "server-only";
 import { requireSql } from "../book/store";
 
-// One-time use for Buddy change tokens. Stores only the token's random ID
+// One-time use for Scout change tokens. Stores only the token's random ID
 // and its expiry, never client data. A token can be confirmed once.
 
 let ready: Promise<void> | null = null;

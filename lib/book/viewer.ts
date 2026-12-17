@@ -3,9 +3,9 @@ import { hubspot } from "../hubspot";
 import { loadOwners } from "../owners";
 import { isBookAdmin } from "./config";
 
-// "View as producer" for admins (BOOK_ADMIN_EMAILS). Buddy and its suggestions
+// "View as producer" for admins (BOOK_ADMIN_EMAILS). Scout and its suggestions
 // use this now; Today, My book and the shell picker adopt it next.
-// Viewing as someone else is read-only: Buddy proposes no HubSpot changes.
+// Viewing as someone else is read-only: Scout proposes no HubSpot changes.
 
 export interface Viewer {
   /** The signed-in person. */

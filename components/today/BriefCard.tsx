@@ -21,10 +21,10 @@ function Shell({ children, busy, viewAs }: { children: React.ReactNode; busy?: b
       {children}
       <div className="brief-actions">
         {viewAs ? (
-          <a className="btn btn-accent btn-small" href={askHref(VIEW_PROMPT, viewAs.email)}>Ask Buddy about this day</a>
+          <a className="btn btn-accent btn-small" href={askHref(VIEW_PROMPT, viewAs.email)}>Ask Scout about this day</a>
         ) : (
           <>
-            <a className="btn btn-accent btn-small" href={askHref(PLAN_PROMPT)}>Plan my day with Buddy</a>
+            <a className="btn btn-accent btn-small" href={askHref(PLAN_PROMPT)}>Plan my day with Scout</a>
             <a className="btn btn-ghost-dark btn-small" href="/intake">New intake</a>
           </>
         )}
@@ -38,7 +38,7 @@ export async function BriefCard({ email, input, viewAs = null }: { email: string
   return (
     <Shell viewAs={viewAs}>
       <p className="brief-text">{brief.text}</p>
-      <p className="brief-src">{brief.source === "ai" ? `Written by Broker Buddy from ${viewAs ? "their" : "your"} HubSpot book.` : `From ${viewAs ? "their" : "your"} HubSpot book.`}</p>
+      <p className="brief-src">{brief.source === "ai" ? `Written by Scout from ${viewAs ? "their" : "your"} HubSpot book.` : `From ${viewAs ? "their" : "your"} HubSpot book.`}</p>
     </Shell>
   );
 }
