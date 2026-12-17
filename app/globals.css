@@ -42,6 +42,7 @@
   /* Nightfall: the one gradient a screen may carry. */
   --gradient-nightfall: linear-gradient(135deg, var(--navy-500) 0%, var(--miller-darkest) 55%, var(--plum) 100%);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --focus: 0 0 0 2px var(--white), 0 0 0 4px var(--rose-500);
 }
 
@@ -163,7 +164,8 @@ dialog.cmdbar {
   background: var(--white); color: var(--grey-900); box-shadow: var(--shadow-modal);
   overflow: hidden;
 }
-dialog.cmdbar[open] { display: flex; flex-direction: column; animation: pop 200ms var(--ease-out); }
+/* No open animation: it opens from the keyboard many times a day, so it must feel instant. */
+dialog.cmdbar[open] { display: flex; flex-direction: column; }
 dialog.cmdbar:modal { overscroll-behavior: contain; }
 dialog.cmdbar::backdrop { background: var(--scrim); overflow: hidden; overscroll-behavior: contain; }
 .cmd-in { display: flex; align-items: center; gap: 12px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--grey-300); color: var(--grey-900); }
@@ -345,9 +347,9 @@ textarea.input { min-height: 72px; resize: vertical; }
 .btn {
   min-height: 48px; padding: 12px 20px; border-radius: var(--r-input); border: 1.5px solid transparent;
   font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
-  transition: background-color 150ms ease, transform 120ms var(--ease-out), border-color 150ms ease;
+  transition: background-color 150ms ease, transform 140ms var(--ease-out), border-color 150ms ease;
 }
-.btn:active { transform: scale(0.98); }
+.btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--navy-500); color: var(--white); }
 .btn-primary:hover { background: var(--navy-700); }
 .btn-primary[aria-disabled="true"] { background: var(--navy-300); cursor: progress; }
@@ -508,4 +510,108 @@ dialog.json[open] { animation: pop 220ms var(--ease-out); }
   .viewas-m { display: none; }
   .viewas-wrap { padding: 16px 32px 0; }
   .viewas-wrap:not(:has(.viewas-strip)) { display: none; }
+}
+
+/* ---------- Motion and finish ----------
+   Rules (Emil Kowalski's framework, brand motion spec): transform and opacity
+   only, ease-out on the way in, under 300ms for UI, nothing on keyboard-opened
+   surfaces, and every movement drops out under prefers-reduced-motion. */
+::selection { background: var(--navy-100); color: var(--miller-darkest); }
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* Pages settle in: content rises 6px and fades, a few blocks staggered 40ms.
+   Short and quiet, because producers switch pages all day. */
+@keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-inner:not(.skel-hero) { animation: enter 240ms var(--ease-out) backwards; }
+  /* "backwards", not "both": a finished transform animation would otherwise keep a
+     stacking context and trap popovers (client search) under the next card. */
+  main:not([aria-busy]) > * { animation: enter 260ms var(--ease-out) backwards; }
+  main:not([aria-busy]) > :nth-child(2) { animation-delay: 40ms; }
+  main:not([aria-busy]) > :nth-child(3) { animation-delay: 80ms; }
+  main:not([aria-busy]) > :nth-child(n + 4) { animation-delay: 120ms; }
+  /* The brief streams in after the page: fade its words in where the skeleton was. */
+  .brief-text, .brief-src { animation: fade-in 320ms var(--ease-out) both; }
+  /* Pace and plan bars fill once on load, so the eye lands on progress. */
+  .pace-fill, .meter span { transform-origin: left center; animation: grow 700ms var(--ease-out) 160ms backwards; }
+  .pace-mark { animation: fade-in 200ms ease 600ms both; }
+}
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* Press feedback: anything you tap gives a little. */
+.sb-nav a, .tabbar a, .chip span, .row-btn, .starter, .tab, .stepper button, .sb-search, .toast-x {
+  transition-property: background-color, border-color, color, transform;
+  transition-duration: 150ms, 150ms, 150ms, 140ms;
+  transition-timing-function: ease, ease, ease, var(--ease-out);
+}
+.sb-nav a:active, .tabbar a:active, .row-btn:active, .starter:active, .tab:active, .stepper button:not(:disabled):active, .sb-search:active, .chip input:active + span {
+  transform: scale(0.97);
+}
+
+/* Skeletons. They wait 120ms before showing, so a fast page never flashes grey. */
+.skel-wrap { display: grid; gap: 24px; animation: fade-in 200ms ease 120ms both; }
+.skel-hero { display: grid; gap: 12px; padding-bottom: 4px; animation: fade-in 200ms ease 120ms both; }
+.skel-card { display: grid; gap: 12px; align-content: start; }
+.skel-line { display: block; height: 14px; max-width: 100%; border-radius: 999px; background: var(--grey-300); }
+.skel-dark, .brief .skel-line { background: var(--on-dark-12); }
+.avatar.skel-dark { background: var(--on-dark-12); }
+.skel-brief { min-height: 220px; align-content: start; }
+@media (prefers-reduced-motion: no-preference) {
+  .skel-line { animation: skel 1.4s ease-in-out infinite; }
+}
+@keyframes skel { 50% { opacity: 0.45; } }
+
+/* Empty states: say it's clear, plainly, with one quiet icon. */
+.empty-state { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border-radius: var(--r-card); background: var(--canvas); }
+.empty-state .help { margin: 2px 0 0; }
+.empty-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; background: var(--navy-100); color: var(--navy-500); }
+.empty-title { margin: 8px 0 0; font-weight: 700; color: var(--miller-darkest); }
+.empty-state:has(.help) .empty-title { margin-top: 0; }
+
+/* Command bar extras: shortcut hints on each page row. */
+.cmd-chord { margin-left: auto; display: inline-flex; gap: 4px; }
+.cmd-chord kbd { margin: 0; }
+.cmd-foot-tip { margin-left: auto; }
+@media (max-width: 640px) { .cmd-foot-tip { display: none; } }
+
+/* Install button in the sidebar footer: same look as Sign out. */
+button.sb-install { width: 100%; border: 0; background: transparent; text-align: left; font-weight: 500; }
+
+/* Toasts: Miller Darkest, bottom centre of the content area, above the tablet tab bar. */
+.toasts {
+  position: fixed; z-index: 60; left: 50%; translate: -50% 0;
+  bottom: calc(16px + env(safe-area-inset-bottom)); width: min(440px, calc(100vw - 32px));
+  display: grid; gap: 8px; pointer-events: none;
+}
+body:has(.tabbar) .toasts { bottom: calc(var(--tabbar-h) + 16px + env(safe-area-inset-bottom)); }
+@media (min-width: 1024px) {
+  body:has(.tabbar) .toasts { bottom: 24px; }
+  body:has(.sidebar) .toasts { left: calc(var(--sidebar-w) + (100vw - var(--sidebar-w)) / 2); }
+}
+.toast-region { display: grid; gap: 8px; }
+.toast {
+  pointer-events: auto; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
+  border-radius: var(--r-card); background: var(--miller-darkest); color: var(--canvas); box-shadow: var(--shadow-modal);
+  opacity: 1; transform: translateY(0);
+  transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+}
+@starting-style { .toast { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.toast[data-leaving] { opacity: 0; transform: translateY(4px); transition-duration: 150ms; }
+.toast p { margin: 0; flex: 1; font-size: 14px; line-height: 1.45; }
+.toast-icon { display: inline-grid; place-items: center; flex: none; }
+.toast[data-tone="ok"] .toast-icon { color: var(--success); }
+.toast[data-tone="info"] .toast-icon { color: var(--navy-100); }
+.toast[data-tone="error"] .toast-icon { color: var(--rose-300); }
+.toast-x { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-input); background: transparent; color: var(--navy-100); }
+.toast-x:focus-visible { box-shadow: 0 0 0 2px var(--white); }
+@media (hover: hover) and (pointer: fine) { .toast-x:hover { background: var(--on-dark-10); color: var(--white); } }
+@media (prefers-reduced-motion: reduce) { .toast, .toast[data-leaving] { transform: none; } }
+
+/* Installed app window: no browser chrome above us, so give the top bar room
+   for the phone status bar and keep long pages from rubber-banding the shell. */
+@media (display-mode: standalone) {
+  .mbar { padding-top: env(safe-area-inset-top); height: calc(64px + env(safe-area-inset-top)); }
+  html { overscroll-behavior-y: none; }
 }

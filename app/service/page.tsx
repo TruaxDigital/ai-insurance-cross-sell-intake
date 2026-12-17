@@ -10,7 +10,6 @@ import { executiveFor, listTickets, prefill, ticketUrl, type Prefill, type Ticke
 import type { ServiceForm as Schema } from "@/lib/service/form";
 import { ServiceForm } from "@/components/service/ServiceForm";
 import { TicketTable } from "@/components/service/TicketTable";
-import "./service.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Service desk | Ai Insurance Organization", robots: { index: false, follow: false } };

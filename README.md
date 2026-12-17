@@ -101,6 +101,18 @@ Plan figures live only in Neon (`book_targets`). Never commit them.
 
 Scout's lookups are read-only and always filter on the signed-in producer's HubSpot owner ID: scorecard, Today list, deal search, X-dates, contact search, contact history (with the last 5 notes).
 
+## Install the portal as an app
+
+The portal is an installable web app (PWA). Same URL, same Google sign-in, no app store and nothing to update by hand. Every deploy reaches the installed app on its next launch.
+
+- Chrome or Edge on Windows or Mac: open the portal, then click **Install app** at the bottom of the sidebar (or the install icon in the address bar). It gets its own window, a taskbar or dock icon, and right-click shortcuts to New intake, My book, Service desk and Ask Scout.
+- Safari on Mac (macOS Sonoma or later): File, then Add to Dock.
+- iPad or iPhone: Share, then Add to Home Screen.
+
+Install from the final domain (portal.getcertain.ca). An app installed from another address stays tied to that address.
+
+What the service worker does (`public/sw.js`): it caches the hashed build files and icons so the app opens fast, and shows `public/offline.html` when there is no connection. Pages and every `/api/*` call always go to the network, so no client data is stored on the device.
+
 ## Acceptance tests (live, ZZTEST only)
 Use client names starting "ZZTEST - " and a disposable email. After the run, delete the ZZTEST contact, company, deals, tasks and notes in HubSpot.
 

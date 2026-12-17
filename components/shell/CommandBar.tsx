@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
-import { NAV } from "./nav";
+import { NAV, type NavKey } from "./nav";
 import { withAs } from "./viewAs";
+import { canInstall, canInstallServer, promptInstall, subscribeInstall } from "./install";
 
 const DIALOG_ID = "cmdbar";
 
@@ -11,15 +13,29 @@ interface Command {
   id: string;
   group: "Go to" | "Account";
   label: string;
+  /** Empty for actions that run in place, like installing the app. */
   href: string;
   icon: string;
   keywords: string;
+  /** Second key of the "G then key" shortcut. */
+  chord?: string;
 }
 
+/** G then a letter jumps to a page. Letters follow the label where they can. */
+export const CHORDS: Record<NavKey, string> = { today: "t", intake: "i", book: "b", service: "s", buddy: "a", report: "r" };
+
 const COMMANDS: Command[] = [
-  ...NAV.map((n) => ({ id: n.key, group: "Go to" as const, label: n.label, href: n.href, icon: n.icon, keywords: n.keywords })),
+  ...NAV.map((n) => ({ id: n.key, group: "Go to" as const, label: n.label, href: n.href, icon: n.icon, keywords: n.keywords, chord: CHORDS[n.key] })),
+  { id: "install", group: "Account", label: "Install the desktop app", href: "", icon: "download", keywords: "install app desktop taskbar dock pwa window" },
   { id: "signout", group: "Account", label: "Sign out", href: "/api/auth/signout", icon: "logout", keywords: "log out leave" },
 ];
+
+/** Typing in a field must never trigger a shortcut. */
+function isTyping(t: EventTarget | null) {
+  const el = t as HTMLElement | null;
+  if (!el) return false;
+  return el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+}
 
 function openBar() {
   const d = document.getElementById(DIALOG_ID) as HTMLDialogElement | null;
@@ -54,17 +70,22 @@ export function CommandBar({ as = null }: { as?: string | null }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const listId = useId();
+  const router = useRouter();
+  const installable = useSyncExternalStore(subscribeInstall, canInstall, canInstallServer);
 
   const results = useMemo(() => {
     const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) return COMMANDS;
-    return COMMANDS.filter((c) => {
+    const all = COMMANDS.filter((c) => c.id !== "install" || installable);
+    if (!terms.length) return all;
+    return all.filter((c) => {
       const hay = `${c.label} ${c.keywords}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
-  }, [q]);
+  }, [q, installable]);
 
   useEffect(() => {
+    // "G then T" style jumps, like Gmail and Linear. The G waits one second for its letter.
+    let gAt = 0;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -72,11 +93,30 @@ export function CommandBar({ as = null }: { as?: string | null }) {
         if (!d) return;
         if (d.open) d.close();
         else d.showModal();
+        return;
       }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target) || ref.current?.open) return;
+      if (document.querySelector("dialog[open]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "/") {
+        e.preventDefault();
+        ref.current?.showModal();
+        return;
+      }
+      if (gAt && Date.now() - gAt < 1000) {
+        gAt = 0;
+        const hit = NAV.find((n) => CHORDS[n.key] === k);
+        if (hit) {
+          e.preventDefault();
+          router.push(withAs(hit.href, as));
+        }
+        return;
+      }
+      gAt = k === "g" ? Date.now() : 0;
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [router, as]);
 
   useEffect(() => {
     const d = ref.current;
@@ -94,7 +134,10 @@ export function CommandBar({ as = null }: { as?: string | null }) {
   const go = (c: Command | undefined) => {
     if (!c) return;
     ref.current?.close();
-    window.location.assign(withAs(c.href, as));
+    if (c.id === "install") void promptInstall();
+    // Sign out is an auth route, so it needs a full page load. Pages switch in place.
+    else if (c.href.startsWith("/api/")) window.location.assign(c.href);
+    else router.push(withAs(c.href, as));
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -148,7 +191,7 @@ export function CommandBar({ as = null }: { as?: string | null }) {
               >
                 <Icon name={c.icon} />
                 <span>{c.label}</span>
-                {i === active && <kbd aria-hidden="true">Enter</kbd>}
+                {i === active ? <kbd aria-hidden="true">Enter</kbd> : c.chord ? <span className="cmd-chord" aria-hidden="true"><kbd>G</kbd><kbd>{c.chord.toUpperCase()}</kbd></span> : null}
               </div>
             </li>
           );
@@ -158,6 +201,7 @@ export function CommandBar({ as = null }: { as?: string | null }) {
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
         <span><kbd>Enter</kbd> open</span>
         <span><kbd>Esc</kbd> close</span>
+        <span className="cmd-foot-tip"><kbd>G</kbd> then a letter jumps from any page</span>
       </div>
     </dialog>
   );

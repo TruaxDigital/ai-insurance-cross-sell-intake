@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#011326">
+<meta name="robots" content="noindex, nofollow">
+<title>Offline | Producer Portal</title>
+<style>
+  /* Colours from the brand tokens in app/globals.css. This page holds no client data. */
+  :root { --miller-darkest: #011326; --canvas: #f2f7fc; --navy-100: #d4daea; --navy-500: #0a1f5c; --white: #ffffff; --rose-500: #ea3f74; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 24px; background: var(--miller-darkest); color: var(--canvas); font: 400 16px/1.55 Roboto, "Helvetica Neue", Arial, sans-serif; }
+  main { max-width: 420px; text-align: center; display: grid; gap: 16px; justify-items: center; }
+  img { width: 72px; height: 72px; }
+  h1 { margin: 0; font: 700 28px/1.15 "Roboto Condensed", "Arial Narrow", Arial, sans-serif; color: var(--white); letter-spacing: -0.01em; }
+  p { margin: 0; color: var(--navy-100); }
+  button { min-height: 48px; padding: 12px 24px; border: 0; border-radius: 8px; background: var(--rose-500); color: var(--miller-darkest); font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+  button:active { transform: scale(0.97); }
+  button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--miller-darkest), 0 0 0 4px var(--white); }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/mark-white.svg" alt="Ai Insurance Organization">
+  <h1>You're offline.</h1>
+  <p>The portal works from live HubSpot data, so it needs a connection. Anything you already sent is safe in HubSpot. This page reloads itself when you reconnect.</p>
+  <button type="button" onclick="location.reload()">Try again</button>
+</main>
+<script>window.addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

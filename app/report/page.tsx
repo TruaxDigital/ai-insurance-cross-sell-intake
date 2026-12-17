@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
 import { getStaffSession } from "@/lib/auth";
 import { ReportBuilder } from "@/components/report/ReportBuilder";
-import "./report.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Industry report | Ai Insurance Organization", robots: { index: false, follow: false } };

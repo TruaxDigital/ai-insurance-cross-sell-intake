@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { TopBar } from "@/components/TopBar";
@@ -14,7 +15,6 @@ import { getNudges, type Nudge } from "@/lib/buddy/nudges";
 import { localParts } from "@/lib/book/time";
 import { describeError } from "@/lib/hubspot";
 import { paceTiles } from "@/lib/today/pace";
-import "./today.css";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -69,7 +69,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             {viewer.viewingOther ? (
               <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to show.</p>
             ) : (
-              <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to brief you on. You can still log a <a href="/intake">new intake</a>.</p>
+              <p>{email} isn&apos;t a HubSpot owner, so there&apos;s no book to brief you on. You can still log a <Link href="/intake">new intake</Link>.</p>
             )}
           </div>
         )}

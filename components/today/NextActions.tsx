@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Nudge, NudgeKind } from "@/lib/buddy/nudges";
 import { Icon } from "@/components/Icon";
 
@@ -29,7 +30,13 @@ export function NextActions({ nudges, as = null }: { nudges: Nudge[]; as?: strin
         <span className="count num">{nudges.length}</span>
       </div>
       {!nudges.length ? (
-        <p className="help">Nothing needs {as ? "them" : "you"} right now. New X-dates, quiet deals and fresh leads show up here.</p>
+        <div className="empty-state">
+          <span className="empty-icon" aria-hidden="true"><Icon name="check" size={20} /></span>
+          <div>
+            <p className="empty-title">{as ? "They're clear." : "You're clear."}</p>
+            <p className="help">Nothing needs {as ? "them" : "you"} right now. New X-dates, quiet deals and fresh leads show up here.</p>
+          </div>
+        </div>
       ) : (
         <ol className="nba-list">
           {nudges.map((n) => {
@@ -51,7 +58,14 @@ export function NextActions({ nudges, as = null }: { nudges: Nudge[]; as?: strin
                   <p className="nba-source">{n.framework}</p>
                 </div>
                 {/* Links that act (like building a report) act as the signed-in person, so they hide in view-as. */}
-                {(n.action.type === "ask_buddy" || !as) && <a className="btn btn-secondary btn-small nba-go" href={href}>{n.action.label}</a>}
+                {(n.action.type === "ask_buddy" || !as) && (/^https?:/.test(href) ? (
+                  // HubSpot opens beside the portal, so the installed app keeps its place.
+                  <a className="btn btn-secondary btn-small nba-go" href={href} target="_blank" rel="noopener noreferrer">
+                    {n.action.label}<span className="sr-only"> (opens HubSpot in a new tab)</span>
+                  </a>
+                ) : (
+                  <Link className="btn btn-secondary btn-small nba-go" href={href}>{n.action.label}</Link>
+                ))}
               </li>
             );
           })}

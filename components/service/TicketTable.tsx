@@ -1,3 +1,5 @@
+import { Icon } from "@/components/Icon";
+
 // The producer's tickets, open first. Read-only; each subject opens the ticket in HubSpot.
 
 export interface TicketView {
@@ -58,7 +60,15 @@ function Table({ rows, now, caption }: { rows: TicketView[]; now: number; captio
 }
 
 export function TicketTable({ rows, total, now = Date.now() }: { rows: TicketView[]; total: number; now?: number }) {
-  if (!rows.length) return <p className="empty">No tickets yet. Tickets you send here, or through the Producer Form, show up in this list.</p>;
+  if (!rows.length) return (
+    <div className="empty-state">
+      <span className="empty-icon" aria-hidden="true"><Icon name="clipboard" size={20} /></span>
+      <div>
+        <p className="empty-title">No tickets yet.</p>
+        <p className="help">Tickets you send here, or through the Producer Form, show up in this list.</p>
+      </div>
+    </div>
+  );
   const open = rows.filter((r) => r.open);
   const closed = rows.filter((r) => !r.open);
   return (
