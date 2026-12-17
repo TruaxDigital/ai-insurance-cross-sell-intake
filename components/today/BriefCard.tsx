@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BrokerBuddy } from "@/components/BrokerBuddy";
 import { getBrief, type BriefInput } from "@/lib/today/brief";
 import { askHref } from "./NextActions";
@@ -21,11 +22,11 @@ function Shell({ children, busy, viewAs }: { children: React.ReactNode; busy?: b
       {children}
       <div className="brief-actions">
         {viewAs ? (
-          <a className="btn btn-accent btn-small" href={askHref(VIEW_PROMPT, viewAs.email)}>Ask Scout about this day</a>
+          <Link className="btn btn-accent btn-small" href={askHref(VIEW_PROMPT, viewAs.email)}>Ask Scout about this day</Link>
         ) : (
           <>
-            <a className="btn btn-accent btn-small" href={askHref(PLAN_PROMPT)}>Plan my day with Scout</a>
-            <a className="btn btn-ghost-dark btn-small" href="/intake">New intake</a>
+            <Link className="btn btn-accent btn-small" href={askHref(PLAN_PROMPT)}>Plan my day with Scout</Link>
+            <Link className="btn btn-ghost-dark btn-small" href="/intake">New intake</Link>
           </>
         )}
       </div>

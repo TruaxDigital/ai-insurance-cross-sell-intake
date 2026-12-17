@@ -7,6 +7,7 @@ import { Icon } from "./Icon";
 import { BrokerBuddy } from "./BrokerBuddy";
 import { WordsPanel } from "./WordsPanel";
 import { ClientSearch, type PickedContact } from "./ClientSearch";
+import { toast } from "./shell/toast";
 
 type DateMode = "exact" | "month";
 
@@ -95,6 +96,7 @@ export function IntakeForm({ producerEmail, ownerNames, glifIsDeal }: IntakeForm
       const raw = localStorage.getItem(DRAFT_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as Draft;
+        if (raw !== JSON.stringify(blankDraft())) toast("Picked up your unsent intake where you left off.", { tone: "info" });
         const base = blankDraft();
         setDraft({ ...base, ...saved, rows: { ...base.rows, ...saved.rows } });
       }

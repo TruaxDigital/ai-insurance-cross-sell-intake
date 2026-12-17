@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { DateItem } from "@/lib/book/scorecard";
 import { recordUrl } from "@/lib/hubspot";
 
@@ -15,7 +16,7 @@ export function XdateLadder({ dates }: { dates: DateItem[] }) {
     <section className="card ladder" aria-labelledby="ladder-h">
       <div className="today-head">
         <h2 id="ladder-h">X-date ladder</h2>
-        <a className="btn-quiet" href="/book">My book</a>
+        <Link className="btn-quiet" href="/book">My book</Link>
       </div>
       <p className="help">Open deals with an X-date or expiry in the next 90 days, by how soon.</p>
       {RUNGS.map((r) => {
@@ -31,7 +32,7 @@ export function XdateLadder({ dates }: { dates: DateItem[] }) {
                     <span className="rung-date num">{d.kind === "X-date month" ? d.renewalMonth : `${d.kind} ${shortDate(d.date)}`}</span>
                   </li>
                 ))}
-                {items.length > 4 && <li className="rung-more"><a href="/book">{items.length - 4} more in My book</a></li>}
+                {items.length > 4 && <li className="rung-more"><Link href="/book">{items.length - 4} more in My book</Link></li>}
               </ul>
             ) : (
               <p className="rung-empty">None.</p>

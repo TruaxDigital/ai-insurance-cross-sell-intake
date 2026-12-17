@@ -6,7 +6,6 @@ import { resolveOwner } from "@/lib/book/service";
 import { resolveViewer } from "@/lib/book/viewer";
 import { shellView } from "@/lib/shell/view";
 import { MAX_MESSAGE_CHARS } from "@/lib/buddy/chat";
-import "./buddy.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Scout | Ai Insurance Organization", robots: { index: false, follow: false } };

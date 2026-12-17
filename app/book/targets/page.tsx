@@ -6,7 +6,6 @@ import { isBookAdmin } from "@/lib/book/config";
 import { listAllTargets } from "@/lib/book/store";
 import { TARGET_CSV_HEADER } from "@/lib/book/scorecard";
 import { localParts } from "@/lib/book/time";
-import "../book.css";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Targets | Ai Insurance Organization", robots: { index: false, follow: false } };

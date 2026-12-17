@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getStaffSession } from "@/lib/auth";
 import { TopBar } from "@/components/TopBar";
@@ -14,9 +15,6 @@ import { BuddyDock } from "@/components/buddy/BuddyDock";
 import { PaceTiles } from "@/components/today/PaceTiles";
 import { paceTiles } from "@/lib/today/pace";
 import type { TodayList } from "@/lib/book/scorecard";
-import "../today.css";
-import "../buddy/buddy.css";
-import "./book.css";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -122,13 +120,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             <h1>{viewingOther ? `${book?.ownerName ?? who}'s book` : <>Your plan, <em>today</em>.</>}</h1>
             <p>Numbers logged in HubSpot against your {book?.scorecard?.year ?? ""} targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
           </div>
-          <a className="btn btn-on-dark btn-small" href={viewingOther ? `/buddy?as=${encodeURIComponent(who)}` : "/buddy"}>Ask Scout</a>
+          <Link className="btn btn-on-dark btn-small" href={viewingOther ? `/buddy?as=${encodeURIComponent(who)}` : "/buddy"}>Ask Scout</Link>
         </div>
       </div>
       <div className="book-wrap" data-dock={showDock || undefined}>
       <main className="book">
         {admin && (
-          <p className="admin-links"><a className="btn-quiet" href="/book/targets">Manage targets</a></p>
+          <p className="admin-links"><Link className="btn-quiet" href="/book/targets">Manage targets</Link></p>
         )}
 
         {error && <p className="banner bad" role="alert">Couldn&apos;t load the book. {error}</p>}

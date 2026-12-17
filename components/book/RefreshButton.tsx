@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { toastAfterReload } from "../shell/toast";
 
 export function RefreshButton({ as }: { as?: string }) {
   const [state, setState] = useState<"idle" | "busy" | "error">("idle");
@@ -17,6 +18,7 @@ export function RefreshButton({ as }: { as?: string }) {
         setMsg("Refreshed in the last 5 minutes. You're seeing that version.");
         return;
       }
+      toastAfterReload("Scorecard refreshed from HubSpot.");
       window.location.reload();
     } catch (e) {
       setState("error");

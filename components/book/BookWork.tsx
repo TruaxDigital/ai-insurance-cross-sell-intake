@@ -1,6 +1,9 @@
 "use client";
+
+import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { askBuddy } from "../buddy/BuddyDock";
+import { Icon } from "../Icon";
 
 // My book work queue: three tabs over one table each. Names render here, but
 // the /buddy fallback link carries only record IDs, never names (they would
@@ -74,7 +77,10 @@ export function BookWork({ tabs, allowBuddy, allowTicket = false, as = null }: {
         <div key={t.key} role="tabpanel" id={`panel-${t.key}`} aria-labelledby={`tab-${t.key}`} hidden={i !== active} tabIndex={0} className="tabpanel">
           <p className="help">{t.help}</p>
           {t.rows.length === 0 ? (
-            <p className="empty">{t.empty}</p>
+            <div className="empty-state">
+              <span className="empty-icon" aria-hidden="true"><Icon name="check" size={20} /></span>
+              <p className="empty-title">{t.empty}</p>
+            </div>
           ) : (
             <div className="table-wrap">
               <table className="work-table">
@@ -98,7 +104,7 @@ export function BookWork({ tabs, allowBuddy, allowTicket = false, as = null }: {
                       <td className="num">{r.amount == null ? "" : money.format(r.amount)}</td>
                       <td className="acts">
                         {allowTicket && (
-                          <a className="row-btn" href={`/service?${r.objectType === "deals" ? "deal" : "contact"}=${encodeURIComponent(r.id)}`} aria-label={`Open a service ticket for ${r.name}`}>Ticket</a>
+                          <Link className="row-btn" href={`/service?${r.objectType === "deals" ? "deal" : "contact"}=${encodeURIComponent(r.id)}`} aria-label={`Open a service ticket for ${r.name}`}>Ticket</Link>
                         )}
                         {allowBuddy && (
                           <button type="button" className="row-btn" onClick={() => ask(r, as)} aria-label={`Ask Scout about ${r.name}`}>Ask Scout</button>
