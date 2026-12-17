@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getSql } from "@/lib/db";
 import type { ReportContent, StoredReport } from "./types";
+import type { Source } from "./research";
 
 // Bump when the prompt or schema changes so old cached reports are not reused.
 export const REPORT_VERSION = 1;
@@ -14,6 +15,13 @@ export function cacheKey(sector: string, specialty: string, province: string) {
 
 // In-memory fallback so local dev works without a database. Not durable on Vercel.
 const mem = new Map<string, StoredReport>();
+const memDrafts = new Map<string, ResearchDraft>();
+
+/** Research notes saved between the two generate steps (each step is its own request). */
+export type ResearchDraft = {
+  id: string; cacheKey: string; sector: string; specialty: string; province: string;
+  notes: string; sources: Source[]; createdBy: string;
+};
 let ready: Promise<void> | null = null;
 
 function db() {
@@ -43,6 +51,17 @@ function db() {
       file_id text,
       status text not null,
       error text,
+      created_at timestamptz not null default now()
+    )`;
+    await sql`create table if not exists industry_report_drafts (
+      id uuid primary key,
+      cache_key text not null,
+      sector text not null,
+      specialty text not null default '',
+      province text not null,
+      notes text not null,
+      sources jsonb not null,
+      created_by text not null,
       created_at timestamptz not null default now()
     )`;
   })();
@@ -122,4 +141,34 @@ export async function dealsWithReports(dealIds: string[]): Promise<Set<string>> 
     select distinct deal_id from industry_report_shares
     where status = 'attached' and deal_id = any(${dealIds})`;
   return new Set(rows.map((r) => r.deal_id));
+}
+
+export async function saveDraft(r: Omit<ResearchDraft, "id">): Promise<string> {
+  const id = randomUUID();
+  const d = db();
+  if (!d) { memDrafts.set(id, { ...r, id }); return id; }
+  await d.ready;
+  await d.sql`delete from industry_report_drafts where created_at < now() - interval '1 day'`;
+  await d.sql`insert into industry_report_drafts (id, cache_key, sector, specialty, province, notes, sources, created_by)
+    values (${id}, ${r.cacheKey}, ${r.sector}, ${r.specialty}, ${r.province}, ${r.notes}, ${d.sql.json(r.sources as never)}, ${r.createdBy})`;
+  return id;
+}
+
+/** A draft is only readable by the producer who started it. */
+export async function getDraft(id: string, createdBy: string): Promise<ResearchDraft | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const d = db();
+  if (!d) { const m = memDrafts.get(id); return m && m.createdBy === createdBy ? m : null; }
+  await d.ready;
+  const rows = await d.sql<{ id: string; cache_key: string; sector: string; specialty: string; province: string; notes: string; sources: Source[]; created_by: string }[]>`
+    select * from industry_report_drafts where id = ${id} and created_by = ${createdBy} limit 1`;
+  const r = rows[0];
+  return r ? { id: r.id, cacheKey: r.cache_key, sector: r.sector, specialty: r.specialty, province: r.province, notes: r.notes, sources: r.sources, createdBy: r.created_by } : null;
+}
+
+export async function deleteDraft(id: string) {
+  const d = db();
+  if (!d) { memDrafts.delete(id); return; }
+  await d.ready;
+  await d.sql`delete from industry_report_drafts where id = ${id}`;
 }

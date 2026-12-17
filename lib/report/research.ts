@@ -16,10 +16,23 @@ let _client: Anthropic | null = null;
 function client() {
   if (!process.env.ANTHROPIC_API_KEY) throw new ReportGenerationError("ANTHROPIC_API_KEY is not set on the server.");
   // Research turns with web search can take a few minutes.
-  return (_client ??= new Anthropic({ timeout: 280_000, maxRetries: 1 }));
+  // Each step runs in its own request, capped at 300s on Vercel. Calls get an abort signal
+  // from the step's deadline, so no automatic retry (a retry would blow the budget).
+  return (_client ??= new Anthropic({ timeout: 280_000, maxRetries: 0 }));
 }
 
-type Source = { url: string; title: string; pageAge: string | null };
+export type Source = { url: string; title: string; pageAge: string | null };
+
+/** Per-step time budget, kept well under Vercel's 300s function limit. */
+export const STEP_BUDGET_MS = 240_000;
+// Don't start another research turn unless this much time is left.
+const MIN_TURN_MS = 90_000;
+// Don't start the copy repair pass unless this much time is left.
+const MIN_REPAIR_MS = 100_000;
+
+function isAbort(e: unknown) {
+  return e instanceof Error && (e.name === "AbortError" || e.name === "APIUserAbortError" || e.name === "TimeoutError");
+}
 
 const WRITING_RULES = `Writing rules (strict):
 - Audience: a Canadian business owner. Plain language, short sentences, active voice, "you" and "your".
@@ -54,7 +67,7 @@ Keep notes factual and dense. Cite the URL beside each fact.`,
   };
 }
 
-async function runResearch(sector: string, specialty: string, province: ProvinceCode) {
+export async function runResearch(sector: string, specialty: string, province: ProvinceCode, deadline = Date.now() + STEP_BUDGET_MS) {
   const { system, user } = researchPrompt(sector, specialty, province);
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: "user", content: user }];
   const sources = new Map<string, Source>();
@@ -62,6 +75,7 @@ async function runResearch(sector: string, specialty: string, province: Province
   let container: string | undefined;
 
   for (let turn = 0; turn < 5; turn++) {
+    if (turn > 0 && deadline - Date.now() < MIN_TURN_MS) break; // use what we have
     const stream = client().beta.messages.stream({
       model: REPORT_MODEL,
       max_tokens: 32000,
@@ -78,8 +92,15 @@ async function runResearch(sector: string, specialty: string, province: Province
       ],
       ...(container ? { container } : {}),
       ...FALLBACK,
-    });
-    const msg = await stream.finalMessage();
+    }, { signal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())) });
+    let msg: Anthropic.Beta.BetaMessage;
+    try {
+      msg = await stream.finalMessage();
+    } catch (e) {
+      if (!isAbort(e)) throw e;
+      if (notes.trim()) break; // keep notes from earlier turns
+      throw new ReportGenerationError("The research took too long. Try again, or narrow the specialty.");
+    }
     if (msg.container?.id) container = msg.container.id;
 
     for (const block of msg.content) {
@@ -117,6 +138,7 @@ async function structure(
   notes: string,
   catalog: Source[],
   repair?: { draft: ReportContent; issues: string[] },
+  deadline = Date.now() + STEP_BUDGET_MS,
 ): Promise<ReportContent> {
   const where = PROVINCES[province];
   const catalogText = catalog
@@ -145,14 +167,20 @@ Requirements:
 - sources: list only the catalog entries you cited, keeping their catalog numbers as ids. Publisher is the site owner. Published is the date shown on the page or "n.d.".
 - The report goes to a prospect as a conversation starter from a broker. Helpful, calm, specific. No sales pressure.`;
 
-  const res = await client().beta.messages.parse({
+  let res;
+  try {
+  res = await client().beta.messages.parse({
     model: REPORT_MODEL,
     max_tokens: 16000,
     system: `You write client-facing industry briefings for Ai Insurance Organization, a Canadian commercial insurance and surety brokerage.\n\n${WRITING_RULES}`,
     messages: [{ role: "user", content: task }],
     output_config: { effort: "medium", format: betaZodOutputFormat(ReportContent) },
     ...FALLBACK,
-  });
+  }, { signal: AbortSignal.timeout(Math.max(1_000, deadline - Date.now())) });
+  } catch (e) {
+    if (isAbort(e)) throw new ReportGenerationError("Writing the report took too long. Try again.");
+    throw e;
+  }
   if (res.stop_reason === "refusal") throw new ReportGenerationError("The model declined to write this report.");
   if (res.stop_reason === "max_tokens" || !res.parsed_output) throw new ReportGenerationError("The report came back incomplete. Try again.");
   return res.parsed_output;
@@ -178,14 +206,21 @@ export function enforceSources(content: ReportContent, catalog: Source[]): Repor
   };
 }
 
-export async function generateReportContent(sector: string, specialty: string, province: ProvinceCode) {
-  const { notes, sources } = await runResearch(sector, specialty, province);
-  let content = normalizeContent(enforceSources(await structure(sector, specialty, province, notes, sources), sources));
+/** Step 2: turn saved research notes into the checked report. */
+export async function writeReportContent(
+  sector: string, specialty: string, province: ProvinceCode, notes: string, sources: Source[],
+  deadline = Date.now() + STEP_BUDGET_MS,
+) {
+  let content = normalizeContent(enforceSources(await structure(sector, specialty, province, notes, sources, undefined, deadline), sources));
   let issues = findCopyIssues(content);
-  if (issues.length) {
-    const repaired = await structure(sector, specialty, province, notes, sources, { draft: content, issues });
-    content = normalizeContent(enforceSources(repaired, sources));
-    issues = findCopyIssues(content);
+  if (issues.length && deadline - Date.now() > MIN_REPAIR_MS) {
+    try {
+      const repaired = await structure(sector, specialty, province, notes, sources, { draft: content, issues }, deadline);
+      content = normalizeContent(enforceSources(repaired, sources));
+      issues = findCopyIssues(content);
+    } catch (e) {
+      if (!(e instanceof ReportGenerationError)) throw e; // keep the first draft; warnings show in the UI
+    }
   }
   return { content, copyWarnings: issues, model: REPORT_MODEL };
 }
