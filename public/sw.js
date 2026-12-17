@@ -35,7 +35,11 @@ self.addEventListener("fetch", (event) => {
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (res.ok) {
           const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy));
+          // Old deploys' build files are useless once replaced: keep the cache small.
+          caches.open(VERSION).then((c) => c.put(req, copy).then(() => c.keys()).then((keys) => {
+            const old = keys.filter((k) => new URL(k.url).pathname.startsWith("/_next/static/"));
+            return Promise.all(old.slice(0, Math.max(0, old.length - 300)).map((k) => c.delete(k)));
+          }));
         }
         return res;
       })),

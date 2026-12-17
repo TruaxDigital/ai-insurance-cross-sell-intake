@@ -1,4 +1,4 @@
-// Sign-in has its own loading screen so the app skeleton never shows to someone signed out.
+// Sign-in gets its own blank dark loading screen, so loading /signin never shows the app shell.
 export default function Loading() {
   return <main className="signin" aria-busy="true" />;
 }
