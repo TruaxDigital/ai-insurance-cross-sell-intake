@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Privacy policy | Cross-sell intake",
+  title: "Privacy policy | Producer Portal",
   robots: { index: false, follow: false },
 };
 
@@ -11,11 +11,11 @@ export default function Privacy() {
       <article className="panel">
         <img src="/logo-black.svg" alt="Ai Insurance Organization" width={148} height={48} />
         <h1>Privacy policy</h1>
-        <p className="meta">Cross-sell intake tool. Last updated December 15, 2026.</p>
+        <p className="meta">Producer Portal. Last updated December 17, 2026.</p>
 
         <h2>Who this tool is for</h2>
         <p>
-          The cross-sell intake tool is an internal tool for Ai Insurance Organization staff. Only people with a
+          The Producer Portal is an internal tool for Ai Insurance Organization staff. Only people with a
           getcertain.ca Google Workspace account can sign in. It is not offered to the public.
         </p>
 
@@ -29,6 +29,7 @@ export default function Privacy() {
         <h2>What happens to the information you enter</h2>
         <ul>
           <li>Client and coverage details you submit go to the Ai Insurance Organization HubSpot account as contacts, companies, deals, tasks and notes.</li>
+          <li>Service requests you send go to the same HubSpot account through the service team&apos;s Producer Form and become service tickets.</li>
           <li>A copy of each submission is kept in the tool&apos;s private database as an audit log.</li>
           <li>Your unsent draft is saved in your own browser so you don&apos;t lose work. Clearing the form removes it.</li>
           <li>The industry report feature sends only the industry and province you pick to an AI research service. It does not send client names or contact details.</li>

@@ -404,6 +404,7 @@ dialog.json[open] { animation: pop 220ms var(--ease-out); }
 .signin img { height: 48px; width: auto; margin: 0 auto 24px; display: block; }
 .signin h1 { font: 700 28px/1.15 var(--font-brand); margin: 0 0 8px; color: var(--miller-darkest); letter-spacing: -0.01em; }
 .signin p { margin: 0 0 24px; }
+.signin .signin-lede { margin: 0 0 8px; color: var(--miller-darkest); font-weight: 500; }
 
 
 /* Privacy policy (public) */
