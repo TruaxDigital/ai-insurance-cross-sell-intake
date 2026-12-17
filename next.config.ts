@@ -13,6 +13,19 @@ const config: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // The portal lives at portal.getcertain.ca (2026-12-17). Send people on the old
+  // vercel.app address there. API routes are left alone so Vercel Cron and any
+  // in-flight calls keep working.
+  async redirects() {
+    return [
+      {
+        source: "/:path((?!api/).*)",
+        has: [{ type: "host", value: "ai-insurance-cross-sell-intake.vercel.app" }],
+        destination: "https://portal.getcertain.ca/:path",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default config;
