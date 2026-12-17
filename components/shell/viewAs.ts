@@ -7,7 +7,7 @@ export interface ShellView {
 }
 
 /** Pages that follow ?as=. Intake and the report always act as the signed-in person. */
-export const VIEW_AS_PATHS = ["/", "/book", "/buddy"];
+export const VIEW_AS_PATHS = ["/", "/book", "/buddy", "/service"];
 
 /** Adds ?as= to a view-as page link. Other links pass through unchanged. */
 export function withAs(href: string, as: string | null | undefined): string {

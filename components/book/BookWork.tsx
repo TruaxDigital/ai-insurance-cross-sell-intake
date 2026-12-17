@@ -37,7 +37,7 @@ function ask(row: WorkRow, as: string | null) {
   if (!sent) window.location.assign(`/buddy?ask=${encodeURIComponent(row.prompt)}${as ? `&as=${encodeURIComponent(as)}` : ""}`);
 }
 
-export function BookWork({ tabs, allowBuddy, as = null }: { tabs: WorkTab[]; allowBuddy: boolean; as?: string | null }) {
+export function BookWork({ tabs, allowBuddy, allowTicket = false, as = null }: { tabs: WorkTab[]; allowBuddy: boolean; allowTicket?: boolean; as?: string | null }) {
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -97,6 +97,9 @@ export function BookWork({ tabs, allowBuddy, as = null }: { tabs: WorkTab[]; all
                       <td className="detail">{r.detail}</td>
                       <td className="num">{r.amount == null ? "" : money.format(r.amount)}</td>
                       <td className="acts">
+                        {allowTicket && (
+                          <a className="row-btn" href={`/service?${r.objectType === "deals" ? "deal" : "contact"}=${encodeURIComponent(r.id)}`} aria-label={`Open a service ticket for ${r.name}`}>Ticket</a>
+                        )}
                         {allowBuddy && (
                           <button type="button" className="row-btn" onClick={() => ask(r, as)} aria-label={`Ask Buddy about ${r.name}`}>Ask Buddy</button>
                         )}
