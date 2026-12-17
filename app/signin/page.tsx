@@ -14,9 +14,10 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <img src="/logo-black.svg" alt="Ai Insurance Organization" width={148} height={48} />
         <div className="signin-buddy">
           <BrokerBuddy size={112} animated />
-          <p className="buddy-says">Hi, I&apos;m Broker Buddy. Let&apos;s log some lines.</p>
+          <p className="buddy-says">Hi, I&apos;m Scout. Let&apos;s get to work.</p>
         </div>
-        <h1>Cross-sell intake</h1>
+        <h1>Producer Portal</h1>
+        <p className="signin-lede">Your day, your book, new lines and service tickets in one place.</p>
         <p>Sign in with your {ALLOWED_DOMAIN} Google account.</p>
         {error && (
           <p className="banner bad" role="alert" style={{ textAlign: "left" }}>
