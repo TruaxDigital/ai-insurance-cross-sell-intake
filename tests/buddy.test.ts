@@ -34,7 +34,7 @@ function fakeApi(records: Record<string, CrmRecord[]>) {
       );
       return { total: rows.length, results: rows };
     },
-    async create() { throw new Error("Buddy must never write"); },
+    async create() { throw new Error("Scout must never write"); },
     async listOwners() { return []; },
     async getPropertyOptions() { return []; },
   };
@@ -56,7 +56,7 @@ beforeEach(() => {
   process.env.ANTHROPIC_API_KEY = "test";
 });
 
-describe("Buddy tools stay inside the producer's own book", () => {
+describe("Scout tools stay inside the producer's own book", () => {
   const data = {
     contacts: [
       { id: "1", properties: { firstname: "Mine", hubspot_owner_id: "111", email: "a@x.ca" } },
@@ -103,7 +103,7 @@ describe("Buddy tools stay inside the producer's own book", () => {
   });
 });
 
-describe("Buddy chat loop", () => {
+describe("Scout chat loop", () => {
   it("uses Haiku by default, runs a lookup, then answers", async () => {
     const { api } = fakeApi({ deals: [] });
     queue.push(toolUse("get_my_scorecard", {}), text("You are at 50% — keep going..."));

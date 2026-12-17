@@ -44,7 +44,7 @@ export function TopBar({ email, current, view }: { email: string; current?: NavK
             <span className="sb-email" title={email}>{email}</span>
           </div>
           <a className="sb-signout" href="/api/auth/signout"><Icon name="logout" size={18} /><span>Sign out</span></a>
-          <div className="sb-buddy"><BrokerBuddy size={28} className="buddy-head" /><span>Broker Buddy is on</span></div>
+          <div className="sb-buddy"><BrokerBuddy size={28} className="buddy-head" /><span>Scout is on</span></div>
         </div>
       </aside>
 

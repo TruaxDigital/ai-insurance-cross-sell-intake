@@ -7,7 +7,7 @@ import { parseHsDate } from "../book/scorecard";
 import { localDayAsUtc } from "../book/time";
 import { ProposalError, proposeDealUpdate, proposeLeadStatus, proposeNote } from "./proposals";
 
-// Buddy's read-only lookups. The model never chooses whose records to read:
+// Scout's read-only lookups. The model never chooses whose records to read:
 // every lookup takes the signed-in producer's owner ID from the server session
 // and filters on it. Results go back to the model as compact JSON.
 
@@ -253,7 +253,7 @@ export async function runReadTool(name: string, input: Record<string, unknown>, 
         limit: 1,
       });
       const c = res.results[0];
-      if (!c) return { error: "That contact isn't one of yours, or it doesn't exist. Buddy only reads your own records." };
+      if (!c) return { error: "That contact isn't one of yours, or it doesn't exist. Scout only reads your own records." };
       const [deals, notes] = await Promise.all([
         api.search("deals", {
           filterGroups: [{ filters: [ownerFilter(ownerId), { propertyName: "associations.contact", operator: "EQ", value: id }] }],

@@ -101,7 +101,7 @@ export function BookWork({ tabs, allowBuddy, allowTicket = false, as = null }: {
                           <a className="row-btn" href={`/service?${r.objectType === "deals" ? "deal" : "contact"}=${encodeURIComponent(r.id)}`} aria-label={`Open a service ticket for ${r.name}`}>Ticket</a>
                         )}
                         {allowBuddy && (
-                          <button type="button" className="row-btn" onClick={() => ask(r, as)} aria-label={`Ask Buddy about ${r.name}`}>Ask Buddy</button>
+                          <button type="button" className="row-btn" onClick={() => ask(r, as)} aria-label={`Ask Scout about ${r.name}`}>Ask Scout</button>
                         )}
                       </td>
                     </tr>

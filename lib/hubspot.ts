@@ -59,7 +59,7 @@ export interface HubSpotApi {
   getPropertyOptions(objectType: string, name: string): Promise<{ value: string; label: string }[]>;
   /** Reads one record by ID (not the search index, which lags behind writes). */
   get?(objectType: string, id: string, properties: string[]): Promise<CrmRecord>;
-  /** Broker Buddy confirmed updates only. Patches the given properties on one record. */
+  /** Scout confirmed updates only. Patches the given properties on one record. */
   update?(objectType: string, id: string, properties: Record<string, string>): Promise<CrmRecord>;
   /** Stages of one deal pipeline, in board order. */
   pipelineStages?(pipelineId: string): Promise<{ id: string; label: string; metadata?: Record<string, string> }[]>;

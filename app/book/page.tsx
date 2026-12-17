@@ -109,7 +109,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
   }
   const view = await shellView(viewer);
   const first = book?.ownerName?.split(" ")[0];
-  // On someone else's book the dock runs Buddy read-only, as that producer.
+  // On someone else's book the dock runs Scout read-only, as that producer.
   const showDock = !!book?.inHubSpot;
   const dockAs = viewingOther ? { email: who, name: book?.ownerName ?? null } : null;
 
@@ -122,7 +122,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
             <h1>{viewingOther ? `${book?.ownerName ?? who}'s book` : <>Your plan, <em>today</em>.</>}</h1>
             <p>Numbers logged in HubSpot against your {book?.scorecard?.year ?? ""} targets. Wins that never reach HubSpot don&apos;t count here, so log them.</p>
           </div>
-          <a className="btn btn-on-dark btn-small" href={viewingOther ? `/buddy?as=${encodeURIComponent(who)}` : "/buddy"}>Ask Broker Buddy</a>
+          <a className="btn btn-on-dark btn-small" href={viewingOther ? `/buddy?as=${encodeURIComponent(who)}` : "/buddy"}>Ask Scout</a>
         </div>
       </div>
       <div className="book-wrap" data-dock={showDock || undefined}>

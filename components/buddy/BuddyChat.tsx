@@ -109,7 +109,7 @@ function ChangeCard({ card, onConfirm, onCancel }: { card: Card; onConfirm: () =
   );
 }
 
-/** The record open on screen. Buddy treats "this deal" or "this client" as this record. */
+/** The record open on screen. Scout treats "this deal" or "this client" as this record. */
 export interface BuddyRecordContext {
   objectType: "deals" | "contacts";
   recordId: string;
@@ -123,7 +123,7 @@ export function BuddyChat({
   viewAs = null,
 }: {
   firstName: string | null;
-  /** Admin view: the producer being viewed. Buddy is read-only and proposes no changes. */
+  /** Admin view: the producer being viewed. Scout is read-only and proposes no changes. */
   viewAs?: { email: string; name: string | null } | null;
   context?: BuddyRecordContext | null;
   /** Prefills the input (for example from a suggestion). Never sent until the producer presses Send. */
@@ -161,7 +161,7 @@ export function BuddyChat({
     const msg = message.trim();
     if (!msg || sending.current) return;
     sending.current = true;
-    // Tell Buddy what happened to its change cards, so it doesn't think a cancelled change is still waiting.
+    // Tell Scout what happened to its change cards, so it doesn't think a cancelled change is still waiting.
     const history = turns.filter((t) => !t.error).map(({ role, text, cards }) => ({ role, text: cards?.length ? `${text}\n\n[Change cards: ${cards.map((c) => `${c.title} for ${c.recordName}: ${CARD_STATE[c.status ?? "pending"]}`).join("; ")}]`.slice(-8000) : text }));
     setTurns((t) => [...t, { role: "user", text: msg }]);
     setText("");
@@ -174,11 +174,11 @@ export function BuddyChat({
       });
       const body = await res.json().catch(() => ({}));
       if (body.allowance) setAllowance(body.allowance);
-      if (!res.ok) throw new Error(body.error || "Buddy couldn't answer. Try again.");
+      if (!res.ok) throw new Error(body.error || "Scout couldn't answer. Try again.");
       const cards: Card[] = (body.proposals ?? []).map((c: Card) => ({ ...c, status: "pending" }));
       setTurns((t) => [...t, { role: "assistant", text: body.reply, cards: cards.length ? cards : undefined }]);
     } catch (e) {
-      setTurns((t) => [...t, { role: "assistant", text: e instanceof Error ? e.message : "Buddy couldn't answer.", error: true }]);
+      setTurns((t) => [...t, { role: "assistant", text: e instanceof Error ? e.message : "Scout couldn't answer.", error: true }]);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -222,7 +222,7 @@ export function BuddyChat({
   const deepLeft = allowance ? Math.max(0, allowance.deepLimit - allowance.deepUsed) : null;
 
   return (
-    <section className="card chat" aria-label="Chat with Broker Buddy">
+    <section className="card chat" aria-label="Chat with Scout">
       <div className="chat-log" ref={logRef} aria-live="polite" aria-busy={busy}>
         {turns.length === 0 && (
           <div className="chat-empty">
@@ -243,7 +243,7 @@ export function BuddyChat({
           <div key={i} className={`turn ${t.role}${t.error ? " error" : ""}`}>
             {t.role === "assistant" && <BrokerBuddy size={32} className="turn-avatar" />}
             <div className="bubble">
-              <span className="sr-only">{t.role === "user" ? "You said" : "Buddy said"}</span>
+              <span className="sr-only">{t.role === "user" ? "You said" : "Scout said"}</span>
               {t.role === "assistant" && !t.error ? <Markdown text={t.text} /> : <p>{t.text}</p>}
               {t.cards?.map((c) => (
                 <ChangeCard key={c.token} card={c} onConfirm={() => confirm(c)} onCancel={() => setCard(c.token, { status: "cancelled" })} />
@@ -266,7 +266,7 @@ export function BuddyChat({
           send(text);
         }}
       >
-        <label htmlFor="buddy-input" className="sr-only">Message Buddy</label>
+        <label htmlFor="buddy-input" className="sr-only">Message Scout</label>
         <textarea
           id="buddy-input"
           ref={inputRef}
@@ -274,7 +274,7 @@ export function BuddyChat({
           rows={2}
           maxLength={2000}
           value={text}
-          placeholder="Ask Buddy. Enter sends, Shift+Enter adds a line."
+          placeholder="Ask Scout. Enter sends, Shift+Enter adds a line."
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -296,7 +296,7 @@ export function BuddyChat({
           </div>
         </div>
         <p className="help">
-          {left != null ? `${left} messages left today. ` : ""}Buddy can make mistakes. Changes save to HubSpot only when you press Confirm. Chats aren&apos;t saved.
+          {left != null ? `${left} messages left today. ` : ""}Scout can make mistakes. Changes save to HubSpot only when you press Confirm. Chats aren&apos;t saved.
         </p>
       </form>
     </section>

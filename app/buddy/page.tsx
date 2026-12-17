@@ -9,11 +9,11 @@ import { MAX_MESSAGE_CHARS } from "@/lib/buddy/chat";
 import "./buddy.css";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Broker Buddy | Ai Insurance Organization", robots: { index: false, follow: false } };
+export const metadata = { title: "Scout | Ai Insurance Organization", robots: { index: false, follow: false } };
 
 export default async function BuddyPage({ searchParams }: { searchParams: Promise<{ ask?: string | string[]; as?: string | string[] }> }) {
   const { ask, as } = await searchParams;
-  // A suggestion can open Buddy with a question ready. It is only prefilled, never sent.
+  // A suggestion can open Scout with a question ready. It is only prefilled, never sent.
   const initialMessage = (Array.isArray(ask) ? ask[0] : ask ?? "").trim().slice(0, MAX_MESSAGE_CHARS);
   const session = await getStaffSession();
   if (!session) redirect("/signin");
@@ -30,7 +30,7 @@ export default async function BuddyPage({ searchParams }: { searchParams: Promis
           <BuddyChat key={viewer.subject} firstName={owner.name?.split(" ")[0] ?? null} initialMessage={initialMessage} viewAs={viewAs} />
         ) : (
           <p className="banner warn" role="status">
-            Buddy works from HubSpot records, and {viewer.subject} isn&apos;t a HubSpot owner.
+            Scout works from HubSpot records, and {viewer.subject} isn&apos;t a HubSpot owner.
           </p>
         )}
       </main>

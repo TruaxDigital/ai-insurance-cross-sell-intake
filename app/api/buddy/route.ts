@@ -18,7 +18,7 @@ const Body = z.object({
     .max(MAX_HISTORY_TURNS * 2 + 2)
     .default([]),
   deep: z.boolean().default(false),
-  /** The record open on screen (docked Buddy). Checked for ownership before use. */
+  /** The record open on screen (docked Scout). Checked for ownership before use. */
   context: z
     .object({ objectType: z.enum(["deals", "contacts"]), recordId: z.string().regex(/^\d{1,20}$/), label: z.string().max(200).optional() })
     .nullish(),
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   if (!owner) {
     const error = viewer.viewingOther
       ? `${subject} isn't a HubSpot owner, so there's nothing to show.`
-      : "Buddy works from your HubSpot records, and this account isn't a HubSpot owner.";
+      : "Scout works from your HubSpot records, and this account isn't a HubSpot owner.";
     return NextResponse.json({ error }, { status: 403 });
   }
 
@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       {
         error: deepOnly
           ? `You've used today's ${allowance.deepLimit} deep analyses. Turn deep analysis off to keep chatting.`
-          : `You've used today's ${allowance.limit} messages. Buddy resets at midnight.`,
+          : `You've used today's ${allowance.limit} messages. Scout resets at midnight.`,
         allowance,
       },
       { status: 429 },
@@ -82,7 +82,7 @@ export async function POST(req: Request) {
     await addTokens(email, result.usage.input, result.usage.output, now).catch(() => undefined);
     return NextResponse.json({ reply: result.reply, proposals: result.proposals, model: result.model, toolsUsed: result.toolsUsed, allowance });
   } catch (e) {
-    const msg = e instanceof BuddyError ? e.message : `Buddy hit a problem: ${describeError(e)}`;
+    const msg = e instanceof BuddyError ? e.message : `Scout hit a problem: ${describeError(e)}`;
     return NextResponse.json({ error: msg, allowance }, { status: 502 });
   }
 }

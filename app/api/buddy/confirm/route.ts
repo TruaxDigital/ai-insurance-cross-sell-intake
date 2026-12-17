@@ -8,7 +8,7 @@ import { claimToken, releaseToken } from "@/lib/buddy/confirms";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-/** The producer pressed Confirm on a Buddy change card. */
+/** The producer pressed Confirm on a Scout change card. */
 export async function POST(req: Request) {
   const s = await getStaffSession();
   const email = s?.user?.email?.toLowerCase();
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const p = verifyProposal(String(token ?? ""), email);
     // The owner ID in the token must still be this person's HubSpot owner record.
     const owner = await resolveOwner(email);
-    if (!owner || owner.id !== p.ownerId) throw new ProposalError("Your HubSpot owner record changed. Ask Buddy again.");
+    if (!owner || owner.id !== p.ownerId) throw new ProposalError("Your HubSpot owner record changed. Ask Scout again.");
     if (!(await claimToken(p.jti, p.exp))) {
       return NextResponse.json({ ok: false, error: "This change was already confirmed." }, { status: 409 });
     }

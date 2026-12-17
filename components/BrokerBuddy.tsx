@@ -1,5 +1,5 @@
 /**
- * Broker Buddy, the internal mascot. Staff-facing screens only: never in the
+ * Scout, the internal mascot. Staff-facing screens only: never in the
  * industry report PDF or anything a client sees.
  * The animated loop falls back to the still icon for prefers-reduced-motion.
  */

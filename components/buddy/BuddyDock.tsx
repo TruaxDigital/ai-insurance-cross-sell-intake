@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { BuddyChat, type BuddyRecordContext } from "./BuddyChat";
 import { Icon } from "../Icon";
 
-// Broker Buddy docked beside a page (wide screens only). Other components open
+// Scout docked beside a page (wide screens only). Other components open
 // it with askBuddy(): the record goes in as context and the question is
 // prefilled, never sent. Below the dock breakpoint, askBuddy() returns false
 // and the caller links to /buddy instead.
@@ -91,13 +91,13 @@ export function BuddyDock({ firstName, viewAs = null }: { firstName: string | nu
   }
 
   return (
-    <aside id="buddy-dock" ref={panel} className="dock" data-open={open || undefined} aria-label="Broker Buddy">
+    <aside id="buddy-dock" ref={panel} className="dock" data-open={open || undefined} aria-label="Scout">
       {!wide ? null : open ? (
         <>
           <div className="dock-head">
-            <p className="dock-title">{viewAs ? "Broker Buddy, read only" : "Broker Buddy"}</p>
+            <p className="dock-title">{viewAs ? "Scout, read only" : "Scout"}</p>
             {context?.label && <p className="dock-ctx">About: {context.label}</p>}
-            <button type="button" className="dock-btn" onClick={() => toggle(false)} aria-label="Hide Broker Buddy" aria-expanded="true" aria-controls="buddy-dock">
+            <button type="button" className="dock-btn" onClick={() => toggle(false)} aria-label="Hide Scout" aria-expanded="true" aria-controls="buddy-dock">
               <Icon name="close" size={20} />
             </button>
           </div>
@@ -106,7 +106,7 @@ export function BuddyDock({ firstName, viewAs = null }: { firstName: string | nu
       ) : (
         <button ref={opener} type="button" className="dock-open" onClick={() => toggle(true)} aria-expanded="false" aria-controls="buddy-dock">
           <Icon name="chat" size={20} />
-          <span>Ask Buddy</span>
+          <span>Ask Scout</span>
         </button>
       )}
     </aside>
